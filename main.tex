@@ -1,15 +1,59 @@
-\documentclass[10pt,titlepage]{article}
+\documentclass[12pt,titlepage]{article}
+% Compile with XeLaTeX or LuaLaTeX (fontspec); fonts are named exactly as the
+% format guide requires and are installed on Overleaf.
+
+% ---- Report format (Final Report Format & Style) ----
+\usepackage[margin=1in]{geometry}
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\setsansfont{Arial}
+% Math digits and letters in the body font; Times-style symbols (e.g. \times)
+% from TeX Gyre Termes Math, since Times New Roman has no math table.
+\usepackage{unicode-math}
+\setmathfont{TeX Gyre Termes Math}
+\setmathfont{Times New Roman}[range={up/{num,latin,Latin},it/{latin,Latin}}]
+
+% Single spacing, one blank line between paragraphs, 0.25 in first-line
+% indent (also after headings), full justification (LaTeX default).
+\usepackage{indentfirst}
+\setlength{\parindent}{0.25in}
+\setlength{\parskip}{\baselineskip}
+
+% Headings: numbered to level 3 (1, 1.1, 1.1.1); no level 4 or deeper.
+\usepackage{titlesec}
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{3}
+\titleformat{\section}{\sffamily\fontsize{14}{17}\selectfont\bfseries}{\thesection}{1em}{}
+\titleformat{\subsection}{\sffamily\fontsize{12}{14.5}\selectfont\bfseries}{\thesubsection}{1em}{}
+\titleformat{\subsubsection}{\sffamily\fontsize{12}{14.5}\selectfont\bfseries}{\thesubsubsection}{1em}{}
+\titlespacing*{\section}{0pt}{\baselineskip}{0pt}
+\titlespacing*{\subsection}{0pt}{\baselineskip}{0pt}
+\titlespacing*{\subsubsection}{0pt}{\baselineskip}{0pt}
+% Run-in label replacing level-4 headings.
+\newcommand{\inlinelabel}[1]{\textbf{#1}}
+
+% Captions: Times New Roman 10 pt bold. Place \caption after the figure body
+% and before the tabular in a table.
+\usepackage{caption}
+\DeclareCaptionFont{tenbf}{\rmfamily\fontsize{10}{12}\selectfont\bfseries}
+\captionsetup{font=tenbf}
+% Tables: cells Times New Roman 10 pt; wrap header cells in \tablehead{}.
+\usepackage{etoolbox}
+\AtBeginEnvironment{table}{\fontsize{10}{12}\selectfont}
+\newcommand{\tablehead}[1]{{\sffamily\fontsize{12}{14.5}\selectfont #1}}
+
+% References: numeric [n], numbered in order of first citation; only cited
+% entries are listed. Add entries to references.bib and cite with \cite{}.
+\usepackage[style=numeric,sorting=none]{biblatex}
+\addbibresource{references.bib}
+
 \usepackage{graphicx} % Required for inserting images
 \usepackage{xcolor}
-% Organization font requirement: Arial 10 pt. pdfLaTeX has no Arial;
-% Helvetica (helvet) is the closest standard substitute.
-\usepackage[T1]{fontenc}
-\usepackage{helvet}
-\renewcommand{\familydefault}{\sfdefault}
 
 \newcommand{\todo}[1]{\textcolor{red}{\textbf{TODO:} #1}}
 
-% Page limit: 35 pages, excluding prefatory information and optional appendices.
+% Page limit: 35 numbered body pages, including figures and tables, excluding
+% the title page, abstract, contents, references, and optional appendices.
 % The report must stand alone for a reader new to the project.
 
 \title{PatrolKnight Final Report}
@@ -18,14 +62,17 @@
 
 \begin{document}
 
+\pagenumbering{roman}
 \maketitle
 
-\begin{abstract}
+\section*{Abstract}
 \todo{Summarize the problem, approach, key results, and conclusions (250 words maximum).}
-\end{abstract}
-
-\tableofcontents
 \clearpage
+
+% Paragraph spacing applies to body text, not to contents entries.
+{\setlength{\parskip}{0pt}\tableofcontents}
+\clearpage
+\pagenumbering{arabic}
 
 \section{Project Description}
 \todo{Problem, motivation, objectives, and project scope.}
@@ -64,7 +111,7 @@ camera publishing aligned $854 \times 480$ RGB-D frames at approximately 30~Hz,
 with the node in its deployment configuration. Z is depth along the camera's
 optical axis.
 
-\paragraph{Depth sampling analysis.}
+\inlinelabel{Depth sampling analysis.}
 Each joint's 3D position is obtained by reading depth at its 2D keypoint and
 deprojecting with the camera intrinsics. The original method took the median of
 the valid samples in a $3 \times 3$ window. Near the body silhouette this window
@@ -92,7 +139,7 @@ provides the face improvement. The production implementation matched the
 offline method exactly on all 1783 analysed frames, and person-depth clustering
 is now the default.
 
-\paragraph{Throughput.}
+\inlinelabel{Throughput.}
 To check that the extra depth processing does not reduce the output rate, the
 two methods were run separately for 120~s each, back to back, with one or two
 people in view and approximately 30~FPS camera input
@@ -105,7 +152,7 @@ in the remaining time. Offline, person-depth clustering added about 0.62~ms per
 person relative to the $3 \times 3$ median. The runs also do not measure the
 maximum achievable rate.
 
-\paragraph{Output consistency and repeatability.}
+\inlinelabel{Output consistency and repeatability.}
 Published joint positions were recomputed independently from the recorded
 depth, 2D keypoints, and camera intrinsics; over 12,519 finite joints the
 maximum difference was $4.8 \times 10^{-7}$~m, with no mismatches in which
@@ -118,7 +165,7 @@ left wrist, and X and Y varied by at most 1.0~cm. These values describe
 frame-to-frame repeatability only; without ground truth they do not measure
 absolute accuracy, and they were not repeated for person-depth clustering.
 
-\paragraph{Testing and limitations.}
+\inlinelabel{Testing and limitations.}
 An automated suite of 196 pytest tests passes in the deployment container
 without a camera, GPU, or model. It covers per-joint depth sampling (gating,
 clustering eligibility, fallback, borders, invalid samples, units), RGB-D input
@@ -151,8 +198,8 @@ Detection subsystem description once it is drafted.}
   \caption{Depth sampling at the right ear, from the offline comparison on the
     recorded RGB-D sequence using the node's published 2D keypoints (keypoint
     confidence 0.77, head against a wall about 7--8~m away). (a, b) Three of
-    the four valid samples in the $3 \times 3$ window lie on the wall, so the
-    $3 \times 3$ median baseline gives 7.84~m; person-depth clustering selects
+    the four valid samples in the 3~\texttimes~3 window lie on the wall, so the
+    3~\texttimes~3 median baseline gives 7.84~m; person-depth clustering selects
     a 16-pixel cluster at 1.94~m (person reference depth 1.96~m). (c) Z of the
     same joint over the event. A single example; it illustrates the failure
     mode, not accuracy in other scenes.}
@@ -162,12 +209,12 @@ Detection subsystem description once it is drafted.}
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\linewidth]{figures/throughput_depth_methods.png}
-  \caption{Skeleton output rate for the $3 \times 3$ median baseline (top) and
+  \caption{Skeleton output rate for the 3~\texttimes~3 median baseline (top) and
     person-depth clustering (bottom), each from a separate 120~s run with one
     or two people in view. Output FPS is the change in the published frame
     index per 1~s window; camera input is the ZED depth camera-info publish
     rate. DGX Spark (GB10), ZED 2i at HD720 and 30~FPS published as
-    $854 \times 480$ RGB-D, deployment configuration.}
+    854~\texttimes~480 RGB-D, deployment configuration.}
   \label{fig:skeleton-throughput}
 \end{figure}
 
@@ -199,6 +246,7 @@ Detection subsystem description once it is drafted.}
 \section*{References}
 \addcontentsline{toc}{section}{References}
 \todo{Add references and choose a citation style.}
+\printbibliography[heading=none]
 
 \section*{Appendices (optional)}
 \addcontentsline{toc}{section}{Appendices (optional)}
