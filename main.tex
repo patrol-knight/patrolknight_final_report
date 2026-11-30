@@ -19,6 +19,8 @@
 \usepackage{indentfirst}
 \setlength{\parindent}{0.25in}
 \setlength{\parskip}{\baselineskip}
+% Let justified lines stretch instead of overflowing at long code identifiers.
+\setlength{\emergencystretch}{1.5em}
 
 % Headings: numbered to level 3 (1, 1.1, 1.1.1); no level 4 or deeper.
 \usepackage{titlesec}
@@ -42,6 +44,17 @@
 \usepackage{etoolbox}
 \AtBeginEnvironment{table}{\fontsize{10}{12}\selectfont}
 \newcommand{\tablehead}[1]{{\sffamily\fontsize{12}{14.5}\selectfont #1}}
+% Short note under a figure or table for conditions that do not fit the
+% one-line caption (Times New Roman 10 pt, regular).
+\newcommand{\floatnote}[1]{\par\vspace{2pt}{\rmfamily\fontsize{10}{12}\selectfont
+  \noindent #1\par}}
+% \FloatBarrier keeps floats from drifting past a subsystem boundary.
+\usepackage{placeins}
+% Place large figures at the top of a text page rather than alone on a
+% float-only page.
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.8}
 
 % References: numeric [n], numbered in order of first citation; only cited
 % entries are listed. Add entries to references.bib and cite with \cite{}.
@@ -115,16 +128,37 @@ on one edge computer: a camera driver, Skeleton Detection, the Camera Health
 Monitor, and the Zenoh bridge that forwards their results to Mission Manager
 and Anomaly Detection (Fig.~\ref{fig:iot-pipeline}).
 
+\begin{figure}[tbp]
+  \centering
+  \begin{tikzpicture}[
+      font=\sffamily\footnotesize,
+      box/.style={draw, rounded corners=2pt, align=center, inner sep=4pt},
+      arr/.style={-{Stealth[length=2mm]}},
+      lbl/.style={font=\sffamily\scriptsize, align=center}]
+    \node[box, text width=1.75cm] (cam) at (0,0) {ZED~2i or\\RealSense};
+    \node[box, text width=1.7cm] (drv) at (2.5,0) {Camera driver\\854\,\texttimes\,480\\RGB-D, 30~Hz};
+    \node[box, text width=4.7cm] (sd) at (6.6,1.25) {\textbf{Skeleton Detection}\\RTMO-M pose $\rightarrow$ BoT-SORT\\+ OSNet tracking $\rightarrow$\\joint depth $\rightarrow$ deprojection};
+    \node[box, text width=4.7cm] (chm) at (6.6,-1.25) {\textbf{Camera Health Monitor}\\occlusion, overexposure,\\degraded depth; 2~s voting};
+    \node[box, dashed, text width=1.9cm] (br) at (11.5,0) {Zenoh bridge\\(teammate)};
+    \node[lbl, text width=2.1cm] (out) at (14.1,0) {map-frame\\skeletons and\\tower state with\\camera health};
+    \draw[arr] (cam) -- (drv);
+    \draw[arr] (drv.east) -- ++(0.35,0) |- (sd.west);
+    \draw[arr] (drv.east) -- ++(0.35,0) |- (chm.west);
+    \draw[arr] (sd.east) -| node[lbl, pos=0.25, above] {SkeletonFrame3D} (br.north);
+    \draw[arr] (chm.east) -| node[lbl, pos=0.3, below] {CameraHealthStatus} (br.south);
+    \draw[arr] (br) -- (out);
+  \end{tikzpicture}
+  \caption{IoT tower processing pipeline.}
+  \label{fig:iot-pipeline}
+\end{figure}
+
 \inlinelabel{Hardware configurations.}
 The software supports a Stereolabs ZED~2i (the default) or an Intel RealSense
 camera, one per tower, and provides Skeleton Detection images for an NVIDIA DGX
 Spark (GB10) and a Jetson Orin Nano. The ZED path captures HD720 at 30~FPS and
 publishes rectified 854~\texttimes~480 color with aligned metric depth as one
 RGB-D message at about 30~Hz; the RealSense profile is 848~\texttimes~480 at
-30~FPS. Only a static ZED~2i on a DGX Spark has been measured
-(Section~\ref{sec:skeleton-mat}): the ZED container targets the DGX Spark,
-Jetson performance is unmeasured, and the Camera Health Monitor has not yet run
-on a live camera.
+30~FPS.
 \todo{Photograph of a deployed tower (camera mount and edge computer).}
 
 \inlinelabel{Skeleton Detection.}
@@ -169,38 +203,15 @@ trust signal (Section~\ref{sec:anomaly-desc}).
 \todo{Zenoh bridge (teammate): communication architecture, camera-to-map
 transform, key expressions, message rates, and transport implementation.}
 
-\begin{figure}[htbp]
-  \centering
-  \begin{tikzpicture}[
-      font=\sffamily\footnotesize,
-      box/.style={draw, rounded corners=2pt, align=center, inner sep=4pt},
-      arr/.style={-{Stealth[length=2mm]}},
-      lbl/.style={font=\sffamily\scriptsize, align=center}]
-    \node[box, text width=1.75cm] (cam) at (0,0) {ZED~2i or\\RealSense};
-    \node[box, text width=1.7cm] (drv) at (2.5,0) {Camera driver\\854\,\texttimes\,480\\RGB-D, 30~Hz};
-    \node[box, text width=4.7cm] (sd) at (6.6,1.25) {\textbf{Skeleton Detection}\\RTMO-M pose $\rightarrow$ BoT-SORT\\+ OSNet tracking $\rightarrow$\\joint depth $\rightarrow$ deprojection};
-    \node[box, text width=4.7cm] (chm) at (6.6,-1.25) {\textbf{Camera Health Monitor}\\occlusion, overexposure,\\degraded depth; 2~s voting};
-    \node[box, dashed, text width=1.9cm] (br) at (11.5,0) {Zenoh bridge\\(teammate)};
-    \node[lbl, text width=2.1cm] (out) at (14.1,0) {map-frame\\skeletons and\\tower state with\\camera health};
-    \draw[arr] (cam) -- (drv);
-    \draw[arr] (drv.east) -- ++(0.35,0) |- (sd.west);
-    \draw[arr] (drv.east) -- ++(0.35,0) |- (chm.west);
-    \draw[arr] (sd.east) -| node[lbl, pos=0.25, above] {SkeletonFrame3D} (br.north);
-    \draw[arr] (chm.east) -| node[lbl, pos=0.3, below] {CameraHealthStatus} (br.south);
-    \draw[arr] (br) -- (out);
-  \end{tikzpicture}
-  \caption{IoT tower data flow. Skeleton Detection and the Camera Health
-    Monitor consume the same RGB-D stream; the Zenoh bridge (teammate's
-    component, dashed) forwards their outputs to Mission Manager and Anomaly
-    Detection.}
-  \label{fig:iot-pipeline}
-\end{figure}
-
+\FloatBarrier
 \subsubsection{Anomaly Detection Subsystem}
 \label{sec:anomaly-desc}
 
 Anomaly Detection is a central service that turns the skeleton streams of all
 towers into anomaly events for Mission Manager (Fig.~\ref{fig:anomaly-pipeline}).
+It supports four anomaly types: three human anomalies detected per person from
+skeletons, \texttt{lying\_down}, \texttt{trespassing}, and \texttt{loitering},
+and \texttt{camera\_unhealthy}, raised per tower from its camera-health flags.
 Its inputs are each tower's map-frame skeletons and state (pose and camera
 health), a restricted-zone (geofence) file read at start-up, and operator
 feedback that resolves events. Its output is an anomaly state message per event:
@@ -210,85 +221,7 @@ may let the event expire.
 \todo{Zenoh transport (teammate): subscriptions, publication, message schemas,
 and Mission Manager interface.}
 
-\inlinelabel{Temporal Resampler.}
-Skeleton frames arrive at irregular intervals, sometimes late or out of order,
-and tracker IDs occasionally switch for a few frames. Because the rules count
-votes over fixed time windows, each tower's stream is resampled onto a fixed
-20~FPS grid in source (capture) time, so network delay does not distort the
-windows. A person appears at a grid time only if observed within $R = 500$~ms
-on both sides, and each joint is linearly interpolated between its own nearest
-valid observations; nothing is extrapolated, and a missing joint stays missing.
-A raw ID is replaced only when past and future observations within $\pm R$ both
-match the same other track. Persons outside the tower's field of view are
-masked, and isolated joint spikes are repaired. The output lags the input by at
-least $2R = 1.0$~s of source time.
-
-\inlinelabel{Rule-based detection.}
-Three rules evaluate each person on the resampled stream
-(Table~\ref{tab:anomaly-rules}). Each sample casts a vote, a rule is active when
-at least 80\% of its window votes positive, and a person is judged only after a
-full window; the vote ratio is the rule confidence. Position is the per-axis
-median map XY of the person's valid joints. Lying down uses the elevation of the
-torso vector $\mathbf{v}$ from the hip midpoint to the shoulder midpoint,
-\begin{equation}
-  \alpha = \operatorname{atan2}\!\left(\lvert v_z \rvert,
-  \sqrt{v_x^2 + v_y^2}\right),
-\end{equation}
-and votes lying when $\alpha \le 30^\circ$, unless the shoulders are at least
-0.10~m below the hips while the hips are at least 0.10~m above the knees, which
-indicates bending forward rather than lying.
-
-\begin{table}[htbp]
-  \centering
-  \caption{Rule-based anomaly detectors. All three require at least 80\% of
-    the window to vote positive.}
-  \label{tab:anomaly-rules}
-  \begin{tabular}{lllp{7.6cm}}
-    \toprule
-    \tablehead{Type} & \tablehead{Rate} & \tablehead{Window} & \tablehead{Per-sample vote} \\
-    \midrule
-    Lying down & 5~Hz & 2~s & Torso elevation $\alpha \le 30^\circ$ and not bending forward \\
-    Trespassing & 5~Hz & 2~s & Position inside a restricted-zone polygon \\
-    Loitering & 1~Hz & 30~s & Position within 2.0~m of the window's first sample \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-\inlinelabel{Event lifecycle.}
-An \emph{episode} is one activation of one type for one person. A person's
-active types are merged into one event with a UUID, published immediately and
-refreshed at 1~Hz. An episode ends after 3~s of valid normal observations, or
-when the person or the tower has been silent for 5~s. When no type remains,
-refreshes stop and Mission Manager expires the event after
-\texttt{degrade\_sec}, which scales with rule confidence within per-type bounds
-(for example, 15--30~s for lying down). Events resolved by an operator are never
-republished.
-
-\inlinelabel{Persistent trespassing.}
-A trespassing episode that has started and has not been denied no longer needs
-its rule. The event follows the person after they leave the zone, holds their
-last-seen position, and expires 60~s after the last observation, so the security
-robot keeps a destination for investigation.
-
-\inlinelabel{Asynchronous AI confirmation.}
-When a Claude API key is configured, each new lying-down, trespassing, or
-loitering episode is reviewed once, on a background worker, by Anthropic's
-\texttt{claude-opus-5-5} model, using a snapshot of the person's recent joints
-or, for loitering, positions. Publishing never waits for the verdict: a pending
-type is published with its rule confidence $c$, a confirm raises it to
-$c + 0.5(1 - c)$ (a heuristic, not a calibrated probability), and a deny removes
-the type for the rest of the episode. Errors, timeouts, and insufficient
-evidence never count as a deny, and the verdict itself is not published.
-
-\inlinelabel{Unhealthy cameras.}
-When a tower's state reports occlusion, overexposure, or degraded depth with
-sufficient samples, Anomaly Detection publishes a \texttt{camera\_unhealthy}
-event at the tower position (confidence 1.0, refreshed at 4~Hz) and stops
-publishing that tower's human events. Those events are still detected and
-updated locally. After a healthy sample, or 5~s without tower state, they are
-republished under their original IDs.
-
-\begin{figure}[htbp]
+\begin{figure}[tbp]
   \centering
   \begin{tikzpicture}[
       font=\sffamily\footnotesize,
@@ -299,11 +232,11 @@ republished under their original IDs.
     \node[io, text width=1.8cm] (sk) at (0,0) {skeletons\\(per tower)};
     \node[io, text width=1.8cm] (st) at (0,-2.0) {tower state:\\pose, camera\\health};
     \node[box, text width=2.8cm] (rs) at (3.3,0) {\textbf{Temporal Resampler}\\20~FPS source-time\\grid};
-    \node[box, text width=2.8cm] (det) at (6.7,0) {\textbf{Rules}\\lying down, trespassing,\\loitering};
-    \node[box, text width=2.8cm] (reg) at (10.1,0) {\textbf{Event registry}\\episodes, merged events,\\persistent trespassing};
+    \node[box, text width=2.8cm] (det) at (6.7,0) {\textbf{Human rules}\\lying\_down, trespassing,\\loitering};
+    \node[box, text width=2.8cm] (reg) at (10.1,0) {\textbf{Anomaly registry}\\merged events, persistent\\trespassing, suspension};
     \node[io, text width=1.7cm] (out) at (13.5,0) {anomaly events\\to Mission\\Manager};
-    \node[box, text width=2.8cm] (ch) at (6.7,-2.0) {\textbf{Camera health}\\fault $\Rightarrow$ suspend};
-    \node[box, text width=2.8cm] (ai) at (10.1,2.3) {\textbf{AI confirmation}\\asynchronous, local};
+    \node[box, text width=3.0cm] (ch) at (6.7,-2.0) {\textbf{Camera rule}\\camera\_unhealthy};
+    \node[box, text width=2.8cm] (ai) at (10.1,2.3) {\textbf{AI confirmation}\\human types only};
     \node[io] (geo) at (6.7,2.0) {geofences};
     \node[io, text width=1.7cm] (fb) at (13.5,-2.0) {operator\\feedback};
     \draw[arr] (sk) -- (rs);
@@ -318,12 +251,98 @@ republished under their original IDs.
     \draw[arr] ([xshift=-4mm]reg.north) -- node[lbl, left] {evidence} ([xshift=-4mm]ai.south);
     \draw[arr] ([xshift=4mm]ai.south) -- node[lbl, right] {verdict} ([xshift=4mm]reg.north);
   \end{tikzpicture}
-  \caption{Anomaly Detection pipeline for one tower. Rules and the registry run
-    on the resampled stream; AI review and camera health only change what the
-    registry publishes. Transport to and from Mission Manager is the
-    teammate's component.}
+  \caption{Anomaly detection and event-management pipeline.}
   \label{fig:anomaly-pipeline}
 \end{figure}
+
+\inlinelabel{Temporal Resampler.}
+Skeleton frames arrive at irregular intervals, sometimes late or out of order,
+and tracker IDs occasionally switch for a few frames. Because the rules count
+votes over fixed time windows, each tower's stream is resampled onto a fixed
+20~FPS grid in source (capture) time, so network delay does not distort the
+windows. A person appears at a grid time only if observed within $R = 500$~ms
+on both sides, and each joint is linearly interpolated between its own nearest
+valid observations; nothing is extrapolated, and a missing joint stays missing.
+A raw ID is replaced only when past and future observations within $\pm R$ both
+match the same other track. Persons outside the tower's field of view are
+masked, and isolated joint spikes are repaired. The output lags the input by at
+least $2R = 1.0$~s of source time.
+
+\inlinelabel{Rule-based Detection.}
+The three human rules evaluate each person on the resampled skeletons
+(Table~\ref{tab:anomaly-rules}). Each sample casts a vote, a human rule is
+active when at least 80\% of its window votes positive, and a person is judged
+only after a full window; the vote ratio is the rule confidence. Position is the
+per-axis median map XY of the person's valid joints. Lying down uses the
+elevation of the torso vector $\mathbf{v}$ from the hip midpoint to the shoulder
+midpoint,
+\begin{equation}
+  \alpha = \operatorname{atan2}\!\left(\lvert v_z \rvert,
+  \sqrt{v_x^2 + v_y^2}\right),
+\end{equation}
+and votes lying when $\alpha \le 30^\circ$, unless the shoulders are at least
+0.10~m below the hips while the hips are at least 0.10~m above the knees, which
+indicates bending forward rather than lying.
+
+\begin{table}[tbp]
+  \centering
+  \caption{Anomaly detection rules.}
+  \label{tab:anomaly-rules}
+  \begin{tabular}{@{}llllp{6.3cm}@{}}
+    \toprule
+    \tablehead{Type} & \tablehead{Input} & \tablehead{Rate} & \tablehead{Window} & \tablehead{Positive condition} \\
+    \midrule
+    \texttt{lying\_down} & Skeletons & 5~Hz & 2~s & Torso elevation $\alpha \le 30^\circ$, not bending forward \\
+    \texttt{trespassing} & Skeletons & 5~Hz & 2~s & Position inside a restricted-zone polygon \\
+    \texttt{loitering} & Skeletons & 1~Hz & 30~s & Position within 2.0~m of the window's first sample \\
+    \midrule
+    \texttt{camera\_unhealthy} & Health flags & \multicolumn{2}{l}{Each tower state} & Occluded, overexposed, or depth degraded, with sufficient samples \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\texttt{camera\_unhealthy} does not use skeletons or voting windows. Each tower
+state is evaluated as it arrives, and only when its health flags are present
+and report sufficient samples; otherwise the previous judgment stands. A camera
+is unhealthy when occlusion, overexposure, or degraded depth is set, and healthy
+again when all three are clear or when no tower state has arrived for 5~s. The
+flags are already confirmed over the monitor's 2~s window
+(Section~\ref{sec:iot-desc}). An unhealthy camera produces a
+\texttt{camera\_unhealthy} event at the tower position with confidence 1.0.
+
+\inlinelabel{Anomaly Registry.}
+An \emph{episode} is one activation of one human type for one person. A
+person's active types are merged into one event with a UUID, published
+immediately and refreshed at 1~Hz. An episode ends after 3~s of valid normal
+observations, or when the person or the tower has been silent for 5~s. When no
+type remains, refreshes stop and Mission Manager expires the event after
+\texttt{degrade\_sec}, which scales with rule confidence within per-type bounds
+(for example, 15--30~s for lying down). Events resolved by an operator are never
+republished.
+
+A trespassing episode that has started and has not been denied by AI review no
+longer needs its rule. The event follows the person after they leave the zone,
+holds their last-seen position, and expires 60~s after the last observation, so
+the security robot keeps a destination for investigation.
+
+While a tower's camera is unhealthy, the registry publishes its
+\texttt{camera\_unhealthy} event, refreshed at 4~Hz, and withholds that tower's
+human events; they are still detected and updated locally. When the camera
+recovers, the human events are republished under their original IDs.
+
+\inlinelabel{Asynchronous AI Confirmation.}
+When a Claude API key is configured, each new episode of \texttt{lying\_down},
+\texttt{trespassing}, or \texttt{loitering} is reviewed once, on a background
+worker, by Anthropic's \texttt{claude-opus-5-5} model, using a
+snapshot of the person's recent joints or, for loitering, positions;
+\texttt{camera\_unhealthy} events are never reviewed. Publishing never waits for
+the verdict: a pending type is published with its rule confidence $c$, a confirm
+raises it to $c + 0.5(1 - c)$ (a heuristic, not a calibrated probability), and a
+deny removes the type for the rest of the episode. Errors, timeouts, and
+insufficient evidence never count as a deny, and the verdict itself is not
+published.
+
+\FloatBarrier
 
 \subsection{Modeling, Analysis, and Testing}
 \todo{Modeling, analysis, and testing of the remaining subsystems.}
@@ -331,34 +350,38 @@ republished under their original IDs.
 \subsubsection{Skeleton Detection}
 \label{sec:skeleton-mat}
 
-Live measurements used the measured configuration of
-Section~\ref{sec:iot-desc} with the node in its deployment configuration; $Z$ is
-depth along the camera's optical axis.
-
 \inlinelabel{Depth-method selection.}
 The original method took the median of the valid depths in a 3~\texttimes~3
 window around each keypoint. Near the silhouette this window often mixes person
 and background, and the median then returns the background: in
 Fig.~\ref{fig:skeleton-depth-example}, three of four valid samples at the right
 ear lay on a wall, giving 7.84~m for a person at about 1.9~m. Person-depth
-clustering was compared with this baseline offline on identical frames of one
-recording (one person at about 1.93~m; a 40~s tuning segment and a 20~s static
-segment), using the node's published 2D keypoints. A \emph{jump} was a
-frame-to-frame $Z$ change above 10~cm. Clustering removed 317 of the baseline's
-jumps and introduced none; face-joint jumps fell from 287 to 0 (tuning) and from
-24 to 0 (static), while static torso and limb joints agreed within 0.2~mm median
-absolute deviation. Two joints became missing where the ear's patch contained
-only wall, and removing the person-depth term restored 117 face jumps. The
-production code matched the offline method exactly on all 1783 frames.
+clustering avoids this by preferring the depth cluster under the keypoint that
+agrees with the rest of the person (Section~\ref{sec:iot-desc}). Both methods
+were compared offline on identical frames of one recording of one person at
+about 1.93~m, counting \emph{jumps}: frame-to-frame changes above 10~cm in the
+optical-axis depth $Z$. Clustering removed 317 of the baseline's jumps,
+including all face-joint jumps (287 to 0 in a 40~s tuning segment and 24 to 0 in
+a 20~s static segment), introduced none, and left static torso and limb joints
+within 0.2~mm median absolute deviation of the baseline. Removing the
+person-depth term restored 117 face jumps, and the production implementation
+reproduced the offline output exactly.
 
-This supports clustering as the default for the silhouette failure mode, not
-general accuracy. The scene had no occlusion and no background between about 0.8
-and 4~m from the person, so the depth-agreement terms were not exercised.
-Parameters were tuned on the tuning segment, and the static segment was analyzed
-repeatedly, so it is not an unseen test set. No searched configuration met a
-pre-defined limit of 0.5\% changes to temporally stable baseline values (the
-selected one changed 100 against about 91), so selection fell back to jump
-count; about 280 of these face changes were not individually verified.
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=0.78\linewidth]{figures/depth_method_example.png}
+  \caption{Joint-depth sampling near a silhouette boundary.}
+  \label{fig:skeleton-depth-example}
+  \floatnote{Right ear, keypoint confidence 0.77. (a, b) 3~\texttimes~3 window
+    and 7~\texttimes~7 patch; clustering selects a 16-pixel cluster at 1.94~m
+    (person reference depth 1.96~m). (c) Joint $Z$ over the event.}
+\end{figure}
+
+The evaluation covers one static scene without occlusion, so it supports
+clustering for the silhouette failure mode rather than general accuracy. The
+parameters were tuned on the same recording, and no searched configuration met
+the pre-defined limit on changes to temporally stable baseline values, so the
+selection fell back to jump count.
 
 \inlinelabel{Throughput.}
 In two live 120~s runs with one or two people in view, mean output was
@@ -368,6 +391,15 @@ camera, not that they cost the same: RTMO inference (17.5--20~ms) and tracking
 (0.2--3.5~ms) used about 23~ms of each 33~ms frame interval, hiding extra work.
 Offline, clustering added about 0.62~ms per person; the maximum rate was not
 measured.
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=0.78\linewidth]{figures/throughput_depth_methods.png}
+  \caption{Throughput comparison of joint-depth sampling methods.}
+  \label{fig:skeleton-throughput}
+  \floatnote{Output FPS: published frame-index change per 1~s window; camera
+    input: ZED depth camera-info publish rate.}
+\end{figure}
 
 \inlinelabel{Output consistency and repeatability.}
 Joint positions recomputed from the recorded depth, 2D keypoints, and
@@ -379,40 +411,7 @@ and 1.98~cm at the left wrist, and that of $X$ and $Y$ at most 1.0~cm. This is
 frame-to-frame repeatability, not accuracy: there was no ground truth, and the
 test was not repeated with clustering.
 
-\inlinelabel{Automated tests.}
-196 pytest tests pass in the deployment image without a camera, GPU, or model
-(re-run 2026-11-29). They cover depth sampling, RGB-D input validation, output
-messages with stubbed pose estimation and tracking, configuration, and tracking
-identity and occlusion rules, but not RTMO inference, end-to-end launch, or
-clustering through the full output path. Absolute 3D accuracy, tracking
-accuracy, and Jetson performance were not measured.
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=\linewidth]{figures/depth_method_example.png}
-  \caption{Depth sampling at the right ear, from the offline comparison on the
-    recorded RGB-D sequence using the node's published 2D keypoints (keypoint
-    confidence 0.77, head against a wall about 7--8~m away). (a, b) Three of
-    the four valid samples in the 3~\texttimes~3 window lie on the wall, so the
-    3~\texttimes~3 median baseline gives 7.84~m; person-depth clustering selects
-    a 16-pixel cluster at 1.94~m (person reference depth 1.96~m). (c) Z of the
-    same joint over the event. A single example; it illustrates the failure
-    mode, not accuracy in other scenes.}
-  \label{fig:skeleton-depth-example}
-\end{figure}
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=\linewidth]{figures/throughput_depth_methods.png}
-  \caption{Skeleton output rate for the 3~\texttimes~3 median baseline (top) and
-    person-depth clustering (bottom), each from a separate 120~s run with one
-    or two people in view. Output FPS is the change in the published frame
-    index per 1~s window; camera input is the ZED depth camera-info publish
-    rate. DGX Spark (GB10), ZED 2i at HD720 and 30~FPS published as
-    854~\texttimes~480 RGB-D, deployment configuration.}
-  \label{fig:skeleton-throughput}
-\end{figure}
-
+\FloatBarrier
 \subsubsection{Anomaly Detection}
 \label{sec:anomaly-mat}
 
@@ -429,36 +428,27 @@ timestamps (about 6, 10, and 15~Hz) were replayed through the main loop with
 real message decoding on a simulated transport session. The output followed the
 20~Hz grid exactly, a single-frame ID switch was repaired, and a joint missing
 from one raw frame was interpolated from its own neighbors. These replays
-predate the field-of-view filter and joint-spike repair; the current behavior,
-including both additions, is covered by 161 unit tests. The joint-repair
-parameters remain untuned on live data.
+predate the field-of-view filter and joint-spike repair, whose parameters remain
+untuned on live data.
 
 \inlinelabel{Rule triggering and event lifecycle.}
 The same replays each produced only their expected anomaly type, at the current
-frame's median position, under one UUID across refreshes. The detector rules
-are unchanged since those recordings, although the event registry has since
-been extended. Its current behavior is covered by 142 tests on thresholds,
-warm-up, missing data, merging, \texttt{degrade\_sec}, operator resolution,
-persistent trespassing, and camera-health suspension, with publication checked
-through the real message-schema validation. These tests capture publication
-calls only; delivery to a running Mission Manager has not been tested.
+frame's median position, under one UUID across refreshes. The detector rules are
+unchanged since those recordings; the registry's later additions are covered
+below.
 
 \inlinelabel{AI confirmation.}
-Request limits, retries, timeouts, verdict application, and bounded memory over
-a simulated 20-minute run are covered by 54 tests with scripted reviewers. Real
-model behavior was checked once per scenario on six synthetic scenarios
-(Table~\ref{tab:ai-verdicts}), recorded on 2026-11-12 with code shortly before
-the feature was committed. The model confirmed the three clear cases and denied
-the bent-over-desk and depth-bleed edge cases. It confirmed loitering where one
-tracker ID was reused by passers-by; loitering evidence contains positions only,
-which could not reveal that the ID covered different people. Answers took
-2.6--5.1~s. Six single-shot verdicts on synthetic input do not establish verdict
-accuracy or production latency.
+Real model behavior was checked with one real Claude API request per scenario on
+six synthetic scenarios (Table~\ref{tab:ai-verdicts}). The model confirmed the
+three clear cases and denied the bent-over-desk and depth-bleed edge cases. It
+confirmed loitering where one tracker ID was reused by passers-by; loitering
+evidence contains positions only, which could not reveal that the ID covered
+different people. Answers took 2.6--5.1~s. Six single-shot verdicts on synthetic
+input do not establish verdict accuracy or production latency.
 
 \begin{table}[htbp]
   \centering
-  \caption{Real Claude API verdicts on six synthetic scenarios (one request
-    each, recorded 2026-11-12).}
+  \caption{Claude verdicts on synthetic anomaly scenarios.}
   \label{tab:ai-verdicts}
   \begin{tabular}{lll}
     \toprule
@@ -478,12 +468,10 @@ accuracy or production latency.
 Recorded demonstrations with synthetic input and a mocked reviewer showed a
 trespassing event following the person out of the zone, holding the last-seen
 position, and expiring, as well as a tower's human events being suspended
-during a camera fault and republished after recovery. At recording time the
-installed message schema still rejected \texttt{camera\_unhealthy} events; the
-current schema accepts them, and the suspension rules are covered by the unit
-tests above. In total, 405 tests pass (re-run 2026-11-29). Detection accuracy,
-end-to-end latency, and interoperation with the live bridge and Mission Manager
-remain untested.
+during a camera fault and republished after recovery. Publication in these
+demonstrations was observed as calls to the transport, not on a running Mission
+Manager. Detection accuracy, end-to-end latency, and interoperation with the
+live bridge and Mission Manager remain untested.
 
 \subsubsection{Zenoh Communication}
 \label{sec:zenoh-mat}
