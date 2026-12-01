@@ -71,6 +71,8 @@
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta}
 \usepackage{xcolor}
+\usepackage{colortbl} % \rowcolor in the schedule table
+\usepackage{tabularx}
 
 \newcommand{\todo}[1]{\textcolor{red}{\textbf{TODO:} #1}}
 
@@ -474,13 +476,153 @@ patrol and completed the remaining waypoints. The demonstration therefore
 validated the integrated workflow from mission preparation through anomaly
 investigation and patrol resumption.
 
-\subsection{Strong and Weak Points}
-\todo{System strengths and weaknesses based on the evaluation.}
+\subsection{Strengths and Weaknesses}
+\label{sec:strengths-weaknesses}
+
+The system satisfied all success criteria in the FVD and FVD Encore
+demonstrations. The following discussion highlights strengths observed during
+the demonstrations and areas where further improvements could extend the
+system's capabilities.
+
+\inlinelabel{Strengths:}
+
+\inlinelabel{Crowded-scene perception:} During FVD Encore, a single IoT tower
+processed more than ten people simultaneously without an obvious slowdown in
+its displayed perception output, demonstrating its ability to handle crowded
+scenes.
+
+\todo{Additional strengths from teammates.}
+
+\inlinelabel{Weaknesses and Potential Improvements:}
+
+\inlinelabel{Lighting sensitivity:} A person wearing dark clothing and lying on
+the ground blended into the scene against a bright background, preventing
+reliable skeleton detection. Exposure adjustment and local contrast enhancement
+could be evaluated to improve detection under these conditions.
+
+\inlinelabel{Onboard computing limits:} CPU and GPU saturation on the Jetson
+Orin Nano prevented onboard skeleton detection from running alongside the
+Husky's existing software. Consequently, robot-based skeleton reporting was
+omitted from the final deployment. More powerful or dedicated perception
+hardware could enable this capability.
+
+\todo{Additional weaknesses and improvements from teammates.}
 
 \section{Project Management}
 
 \subsection{Schedule}
-\todo{Planned versus actual schedule and major milestones.}
+\label{sec:schedule}
+
+Table~\ref{tab:fall_test_plan} summarizes the team's fall-semester schedule,
+organized around progress reviews, FVD, and FVD Encore. Each milestone is linked
+to its planned verification tests and associated requirements, tracing the
+progression from subsystem development to integrated system demonstration.
+
+\begin{table}[!htbp]
+\centering
+\caption{Fall Semester Demonstration and Milestone Verification Plan}
+\label{tab:fall_test_plan}
+\renewcommand{\tabularxcolumn}[1]{m{#1}}
+\setlength{\extrarowheight}{3pt}
+\begin{tabularx}{\linewidth}{|c|c|>{\raggedright\arraybackslash}X|c|c|}
+\hline
+\rowcolor[HTML]{6FCEF2}
+\tablehead{Event} & \tablehead{Date} & \tablehead{Milestones} &
+\tablehead{Tests} & \tablehead{Requirements} \\ \hline
+
+PR7 & Sep 9 &
+Create, edit, save, select, and reload patrol missions; generate and visualize lanelet-based routes. &
+\begin{tabular}[c]{@{}c@{}}
+T.P.01\\
+T.P.02
+\end{tabular} &
+\begin{tabular}[c]{@{}c@{}}
+F.R.4, F.R.5\\
+M.F.2\\
+M.F.4\\
+M.N.1
+\end{tabular}
+\\ \hline
+
+\rowcolor[HTML]{6FCEF2}
+PR8 & Sep 23 &
+Register and monitor the Husky and multiple IoT towers through Zenoh; detect skeletons and maintain persistent person IDs. &
+\begin{tabular}[c]{@{}c@{}}
+T.P.04\\
+T.P.06
+\end{tabular} &
+\begin{tabular}[c]{@{}c@{}}
+F.R.1, F.R.7\\
+M.F.4\\
+M.N.2
+\end{tabular}
+\\ \hline
+
+PR9 & Oct 7 &
+Construct map and demonstrate autonomous Husky navigation along a predefined patrol route; interrupt the patrol and redirect the Husky to the nearest reachable Lanelet2 position. &
+\begin{tabular}[c]{@{}c@{}}
+T.P.05\\
+T.P.08
+\end{tabular} &
+\begin{tabular}[c]{@{}c@{}}
+F.R.2--4, F.R.8\\
+M.F.1--3
+\end{tabular}
+\\ \hline
+
+\rowcolor[HTML]{6FCEF2}
+PR10 & Oct 28 &
+Use an anomaly heatmap to support waypoint placement; classify and localize lying-down, trespassing, and loitering anomalies; stream live video, record TRUE/FALSE and STAY/DISMISS decisions, and resume the interrupted patrol. &
+\begin{tabular}[c]{@{}c@{}}
+T.P.03\\
+T.P.07\\
+T.P.09
+\end{tabular} &
+\begin{tabular}[c]{@{}c@{}}
+F.R.1, F.R.2,\\
+F.R.5--7, F.R.9\\
+M.F.2--3, M.F.5\\
+M.N.2--3
+\end{tabular}
+\\ \hline
+
+PR11 & Nov 11 &
+Conduct a full FVD dress rehearsal from mission selection and heatmap-assisted editing through anomaly investigation and patrol resumption. &
+T.P.10 &
+\begin{tabular}[c]{@{}c@{}}
+F.R.1--9\\
+M.F.2--5\\
+M.N.1--3
+\end{tabular}
+\\ \hline
+
+\rowcolor[HTML]{6FCEF2}
+FVD & Nov 16 &
+Demonstrate the integrated autonomous security-patrol mission, including mission management, device monitoring, robot patrol, anomaly detection, live investigation, operator resolution, and patrol resumption. &
+T.P.10 &
+\begin{tabular}[c]{@{}c@{}}
+F.R.1--9\\
+M.F.2--5\\
+M.N.1--3
+\end{tabular}
+\\ \hline
+
+FVD Encore & Nov 23 &
+Repeat the complete FVD sequence and verification criteria. &
+T.P.10 &
+\begin{tabular}[c]{@{}c@{}}
+F.R.1--9\\
+M.F.2--5\\
+M.N.1--3
+\end{tabular}
+\\ \hline
+
+\end{tabularx}
+\end{table}
+\FloatBarrier
+
+\todo{Evaluate the scheduling process, including successes, delays, and lessons
+learned.}
 
 \subsection{Budget}
 \todo{Planned versus actual spending.}
