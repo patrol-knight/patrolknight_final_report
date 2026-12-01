@@ -500,8 +500,8 @@ the ground blended into the scene against a bright background, preventing
 reliable skeleton detection. Exposure adjustment and local contrast enhancement
 could be evaluated to improve detection under these conditions.
 
-\inlinelabel{Onboard computing limits:} CPU and GPU saturation on the Jetson
-Orin Nano prevented onboard skeleton detection from running alongside the
+\inlinelabel{Onboard computing limits:} CPU and GPU saturation on the Husky's
+Jetson Orin NX prevented onboard skeleton detection from running alongside the
 Husky's existing software. Consequently, robot-based skeleton reporting was
 omitted from the final deployment. More powerful or dedicated perception
 hardware could enable this capability.
@@ -625,10 +625,156 @@ M.N.1--3
 learned.}
 
 \subsection{Budget}
-\todo{Planned versus actual spending.}
+\label{sec:budget}
+
+The project's \$15,000 budget combined the standard \$5,000 MRSD hardware
+budget with an additional \$10,000 for travel to the sponsor, and the team
+tracked the two separately. The spring semester's spending, reported in the
+CDRR, was almost entirely travel for on-site work with Knightscope in
+California (\$6,136.01, including a \$20.27 custom PCB). The team and
+Knightscope later agreed that a second visit was unnecessary, so no travel was
+spent in the fall. Because the K7 and the golf-cart LSV were unavailable
+(Section~\ref{sec:risk}), the fall semester's spending went into building
+PatrolKnight's own hardware: the Husky A200 compute and power system and two
+IoT towers.
+
+Table~\ref{tab:budget} summarizes the 31 purchase lines by category. Hardware
+spending totaled \$4,711.05, or 94.2\% of the budget; four orders also listed
+\$67.48 of shipping and handling separately, which brings the total to
+\$4,778.53 (95.6\%). The largest items were the edge computer for the Husky
+(\$1,694.40) and the two ZED~2i cameras for the IoT towers (\$651.63 each).
+The Husky base and the towers' edge computers (DGX Spark and Jetson Orin Nano)
+were not bought from this budget.
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Fall hardware expenditure by category.}
+  \label{tab:budget}
+  \begin{tabularx}{\linewidth}{@{}p{3.4cm}>{\raggedright\arraybackslash}Xrr@{}}
+    \toprule
+    \tablehead{Category} & \tablehead{Main items} & \tablehead{Spent (\$)} &
+      \tablehead{Share} \\
+    \midrule
+    Computing and display & Jetson Orin NX 16~GB Husky computer (reComputer
+      J4012), 10.1~in touchscreen, USB hubs, HDMI cable & 1,838.95 & 39.0\% \\
+    Perception sensors & Two ZED~2i stereo cameras with polarizers, three
+      1080p webcams & 1,463.73 & 31.1\% \\
+    Power & Husky SLA charger, three portable power stations, connectors,
+      switches, fuse blocks & 833.52 & 17.7\% \\
+    Mechanical mounting & T-slot gusset brackets, fasteners, screw assortment
+      & 390.59 & 8.3\% \\
+    Networking and wiring & Ethernet and USB cables, Wi-Fi adapter, cable wrap,
+      heat shrink, gamepad controller & 184.26 & 3.9\% \\
+    \midrule
+    \textbf{Total} & 94.2\% of the \$5,000 budget & \textbf{4,711.05} &
+      100.0\% \\
+    \bottomrule
+  \end{tabularx}
+  \floatnote{Item prices include tariffs; \$67.48 of separately listed
+    shipping and handling is excluded.}
+\end{table}
+
+\inlinelabel{Planned versus actual.} At the SDR, the team had spent \$3,768.96
+(75\%) and considered all major purchases complete. After the SDR, it spent
+another \$942.09: a second ZED~2i camera for the second IoT tower (\$651.63),
+an additional portable power station (\$129.99), and three webcams for the
+Husky (\$160.47) bought between FVD and FVD Encore. The project finished within
+budget, with \$221.47 remaining after shipping. Borrowing the major platforms
+rather than buying them kept the cost of switching robots low. The money went
+into adapting the borrowed Husky into a patrol robot and building fixed sensing
+towers, which the original K7-based plan had not required.
 
 \subsection{Risk Management}
-\todo{Key risks, mitigations, and outcomes.}
+\label{sec:risk}
+
+The team kept a risk register from the conceptual design phase onward. Each
+risk had an owner, a type (technical, schedule, cost, or programmatic), a
+consequence and likelihood rating on a 5~\texttimes~5 matrix, and a reduction
+plan with success criteria and planned and implemented dates. The register was
+reviewed at progress reviews and reported at the CDR and SDR; risks were added
+as the project changed, which is why the IDs are not consecutive.
+Table~\ref{tab:risks} gives the final state of every risk, with the ratings
+the team recorded before and after mitigation.
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Risk register: mitigations and outcomes.}
+  \label{tab:risks}
+  \setlength{\extrarowheight}{1pt}
+  \begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{3.3cm}cc>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \tablehead{ID} & \tablehead{Risk} & \tablehead{Type} & \tablehead{C/L} &
+      \tablehead{Mitigation and outcome} \\
+    \midrule
+    R1 & K7 robot unavailable & Sched., cost & 5/4\,$\to$\,2/1 &
+      \emph{Occurred.} Developed on F1TENTH and in simulation, then on the
+      Husky. Closed. \\
+    R2 & Prototype results do not transfer to the final platform & Prog. &
+      5/5\,$\to$\,4/3 & Standardized planning I/O and per-platform
+      configuration. Closed when the Husky became the final platform. \\
+    R3 & No access to company training data & Tech. & 4/3\,$\to$\,2/3 &
+      \emph{Occurred.} Rule-based detection needs no training data; the
+      heatmap used simulated history. Closed by design change. \\
+    R4 & Log data too sparse for a prediction model & Tech. & 4/4\,$\to$\,3/2
+      & Learned waypoint prediction replaced by an anomaly heatmap. Closed by
+      design change. \\
+    R6 & Integration blocked by incomplete modules & Prog. & 5/3\,$\to$\,2/3 &
+      \emph{Occurred.} Dummy topics and synthetic skeletons let modules be
+      tested before their inputs existed. Closed. \\
+    R7 & F1TENTH platform malfunction & Tech. & 5/4\,$\to$\,3/4 & Software and
+      hardware checks, simulation as backup demo. Retired with the
+      F1TENTH. \\
+    R8 & Golf-cart LSV arrives late & Sched. & 5/5\,$\to$\,4/3 &
+      \emph{Occurred.} Final delivery moved to the Husky. Closed, at a
+      schedule cost. \\
+    R11 & Outdoor lighting degrades skeleton detection & Tech. &
+      5/3\,$\to$\,3/2 & \emph{Partly occurred.} Outdoor testing and camera
+      tuning; failure with dark clothing on bright ground at FVD.
+      Open. \\
+    R13 & Unstable outdoor Wi-Fi & Tech. & 4/4\,$\to$\,2/3 & Deployed an
+      additional access point and ran outdoor connectivity tests. Closed. \\
+    R14 & Edge computing bottleneck & Tech. & 5/3\,$\to$\,2/2 &
+      \emph{Occurred.} Onboard skeleton detection dropped; perception kept on
+      the towers. Closed for FVD; capability lost. \\
+    \bottomrule
+  \end{tabularx}
+  \floatnote{C/L: consequence/likelihood (1--5) before $\to$ after mitigation,
+    as recorded at the CDR or SDR.}
+\end{table}
+
+\inlinelabel{Platform risks.} The platform risks (R1, R2, R7, and R8) had the
+largest effect on the project. Neither the K7 nor the golf-cart LSV was
+available, so the team developed on an F1TENTH car and in simulation during
+the spring and moved the final system to a Husky A200. The mitigation worked,
+since FVD ran on the Husky, but it was not free: the Husky had to be built up
+from the base, including sensor mounting, power, onboard computer, and the
+Autoware stack, which left the team behind its CDR schedule entering the fall.
+The team absorbed the delay with summer assignments on software that did not
+need the robot, and most of the fall hardware budget went into this build-out
+(Section~\ref{sec:budget}). Standardized planning interfaces (R2) kept the
+platform change from spreading to the other subsystems.
+
+\inlinelabel{Data risks.} Without access to Knightscope's logs (R3) and with
+too few features to train a prediction model (R4), the team retired both risks
+by changing the design rather than by finding data. Anomaly detection became
+rule-based, and waypoint suggestion became an anomaly heatmap, which FVD
+demonstrated with simulated historical data and live events. The heatmap has
+therefore not been validated against real patrol history.
+
+\inlinelabel{Integration risk.} Dummy topics and synthetic skeletons (R6) let
+Anomaly Detection and Mission Manager be developed and tested before live tower
+data was available (Section~\ref{sec:anomaly-mat}). The cost was that the
+subsystems first ran together as a whole only in the PR11 dress rehearsal.
+
+\inlinelabel{Fall deployment risks.} Two of the three risks added for outdoor
+deployment occurred at least in part. The edge computing bottleneck (R14)
+occurred: the Husky's Jetson Orin NX could not run skeleton detection alongside
+its autonomy stack, so robot-based skeleton reporting was dropped and
+perception stayed on the towers' edge computers. An additional access point
+kept the outdoor network stable enough for FVD and FVD Encore (R13). Outdoor lighting (R11) was reduced
+but not eliminated; a person in dark clothing lying against a bright
+background was still missed (Section~\ref{sec:strengths-weaknesses}). Both
+remain open for future work.
 
 \section{Conclusions}
 
