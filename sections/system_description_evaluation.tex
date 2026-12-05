@@ -1,9 +1,8 @@
 \section{System Description and Evaluation}
 
-\subsection{Overall System and Subsystem Descriptions}
-
-\subsubsection{Overall System Depiction}
+\subsection{Overall System Depiction}
 \label{sec:system-depiction}
+\pagebudget{0.5}{0.5}
 
 PatrolKnight is a robotic security system that combines a Husky autonomous
 patrol vehicle, fixed IoT sensing towers, and a centralized operation center.
@@ -28,43 +27,10 @@ navigation. The map interface displays patrol routes, device locations, and
 mission progress, bringing distributed sensing and robot operation into a
 shared view.
 
-\subsubsection{Subsystem Overview}
-\label{sec:subsystem-overview}
-
-PatrolKnight comprises four interconnected subsystems: IoT Tower, Anomaly
-Detection, Husky Robot, and Mission Manager. Figure~\ref{fig:subsystem-overview}
-summarizes their responsibilities and principal data flows.
-
-\begin{itemize}
-  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
-  \item \textbf{IoT Tower:} Provides stationary monitoring through RGB-D
-    sensing, skeleton detection, and camera-health monitoring. Each tower
-    processes observations locally and forwards perception results, device
-    status, and its configured location to the central services.
-  \item \textbf{Anomaly Detection:} Processes incoming perception and
-    device-state streams to identify human activity anomalies and unhealthy
-    cameras. It manages anomaly events and uses asynchronous AI confirmation to
-    review human activity alerts before updating their published status.
-  \item \textbf{Husky Robot:} Provides mobile patrol and investigation
-    capabilities. Its onboard autonomy and perception components support
-    localization, route execution, and navigation to assigned destinations,
-    while reporting robot location and operating status.
-  \item \textbf{Mission Manager:} Coordinates patrol and investigation tasks
-    through a centralized service and operator interface. It maintains device
-    and event records, displays robot and tower locations, and allows the
-    operator to review anomaly alerts and manage robot missions.
-\end{itemize}
-
-\begin{figure}[tbp]
-  \centering
-  \includegraphics[width=\linewidth]{figures/subsystem_level_diagram.png}
-  \caption{PatrolKnight subsystems and principal data flows.}
-  \label{fig:subsystem-overview}
-\end{figure}
-
-\todo{Husky Robot and Mission Manager subsystem descriptions.}
-
 \FloatBarrier
+
+\subsection{Subsystem Descriptions}
+\pagebudget{5}{2.5}
 
 \subsubsection{IoT Subsystem}
 \label{sec:iot-desc}
@@ -181,7 +147,20 @@ episode. Errors, timeouts, and insufficient evidence never count as a deny.
 
 \FloatBarrier
 
+\subsubsection{Robot Subsystem (Husky A200)}
+\label{sec:robot-desc}
+
+\todo{Husky Robot subsystem description.}
+
+\subsubsection{Mission Manager Subsystem}
+\label{sec:mission-desc}
+
+\todo{Mission Manager subsystem description.}
+
+\FloatBarrier
+
 \subsection{Modeling, Analysis, and Testing}
+\pagebudget{3}{2.0}
 \todo{Modeling, analysis, and testing of the remaining subsystems.}
 
 \subsubsection{Skeleton Detection}
@@ -267,6 +246,7 @@ interoperation with the live bridge and Mission Manager remain untested.
 
 \subsection{FVD Performance Evaluation}
 \label{sec:fvd}
+\pagebudget{2}{2.0}
 
 \subsubsection{Overview}
 
@@ -360,6 +340,7 @@ investigation and patrol resumption.
 
 \subsection{Strengths and Weaknesses}
 \label{sec:strengths-weaknesses}
+\pagebudget{1}{1.4}
 
 The system satisfied all success criteria in the FVD and FVD Encore
 demonstrations. The following discussion highlights strengths observed during

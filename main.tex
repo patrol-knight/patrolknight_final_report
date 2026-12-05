@@ -76,9 +76,42 @@
 
 \newcommand{\todo}[1]{\textcolor{red}{\textbf{TODO:} #1}}
 
-% Page limit: 35 numbered body pages, including figures and tables, excluding
-% the title page, abstract, contents, references, and optional appendices.
-% The report must stand alone for a reader new to the project.
+% Page limit: 35 numbered body pages, including figures, tables, and
+% references; only the title page, abstract, contents, and optional appendices
+% are excluded. The report must stand alone for a reader new to the project.
+
+% ---- Page budget (Final Report Guidelines; weights out of 20) ----
+%  1  Prefatory information            0    pp  0.2
+%  2  Project description              0.5  pp  0.3
+%  3  Use case                         1.5  pp  1.0
+%  4  System-level requirements        3    pp  1.4
+%  5  Functional architecture          2    pp  1.4
+%  6  System-level trade studies       3    pp  1.4
+%  7  Cyberphysical architecture       2    pp  1.4
+%  8a Overall system depiction         0.5  pp  0.5   (Section 7.1)
+%  8b Subsystem descriptions           5    pp  2.5   (Section 7.2)
+%  8c Modeling, analysis, testing      3    pp  2.0   (Section 7.3)
+%  8d FVD performance evaluation       2    pp  2.0   (Section 7.4)
+%  8e Strong/weak points               1    pp  1.4   (Section 7.5)
+%  9a Schedule                         1    pp  0.6   (Section 8.1)
+%  9b Budget                           1    pp  0.6   (Section 8.2)
+%  9c Risk management                  2    pp  1.0   (Section 8.3)
+% 10a Lessons learned                  1    pp  1.0   (Section 9.1)
+% 10b Future work                      1    pp  1.0   (Section 9.2)
+% 11  References                       1    pp  0.3
+%     Total                           30.5  pp 20.0   (hard limit: 35 pp)
+%
+% \pagebudget{pages}{weight} prints the target under each graded heading.
+% Set \showbudgetfalse to hide every marker before submission.
+\newif\ifshowbudget
+\showbudgettrue
+\newcommand{\pagebudget}[2]{\ifshowbudget\par\noindent
+  \textcolor{blue}{\textbf{[Target: #1 page(s) \textbar{} Weight: #2/20]}}\par\fi}
+
+% Start every top-level section on a new page while drafting, so each
+% section's length can be compared with its target. Comment this out for the
+% final version to avoid half-empty pages counting against the 35-page limit.
+\newcommand{\sectionbreak}{\clearpage}
 
 % ---- Header and footer (same style as the CDR report) ----
 % Page numbers start at 1 on the first page after the table of contents; the
@@ -178,6 +211,7 @@ Sponsor: \textbf{Knightscope}
 \begin{center}
   {\fontsize{20pt}{24pt}\selectfont\bfseries Abstract\par}
 \end{center}
+\pagebudget{0}{0.2}
 \todo{Summarize the problem, approach, key results, and conclusions (250 words maximum).}
 \clearpage
 

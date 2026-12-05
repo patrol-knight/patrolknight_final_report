@@ -1,3 +1,38 @@
 \section{Cyberphysical Architecture}
+\label{sec:subsystem-overview}
+\pagebudget{2}{1.4}
+
+PatrolKnight comprises four interconnected subsystems: IoT Tower, Anomaly
+Detection, Husky Robot, and Mission Manager. Figure~\ref{fig:subsystem-overview}
+summarizes their responsibilities and principal data flows.
+
+\begin{itemize}
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
+  \item \textbf{IoT Tower:} Provides stationary monitoring through RGB-D
+    sensing, skeleton detection, and camera-health monitoring. Each tower
+    processes observations locally and forwards perception results, device
+    status, and its configured location to the central services.
+  \item \textbf{Anomaly Detection:} Processes incoming perception and
+    device-state streams to identify human activity anomalies and unhealthy
+    cameras. It manages anomaly events and uses asynchronous AI confirmation to
+    review human activity alerts before updating their published status.
+  \item \textbf{Husky Robot:} Provides mobile patrol and investigation
+    capabilities. Its onboard autonomy and perception components support
+    localization, route execution, and navigation to assigned destinations,
+    while reporting robot location and operating status.
+  \item \textbf{Mission Manager:} Coordinates patrol and investigation tasks
+    through a centralized service and operator interface. It maintains device
+    and event records, displays robot and tower locations, and allows the
+    operator to review anomaly alerts and manage robot missions.
+\end{itemize}
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/subsystem_level_diagram.png}
+  \caption{PatrolKnight subsystems and principal data flows.}
+  \label{fig:subsystem-overview}
+\end{figure}
+
 \todo{Hardware and software components and their interconnections.}
 
+\FloatBarrier
