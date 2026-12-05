@@ -1,0 +1,392 @@
+\section{System Description and Evaluation}
+
+\subsection{Overall System and Subsystem Descriptions}
+
+\subsubsection{Overall System Depiction}
+\label{sec:system-depiction}
+
+PatrolKnight is a robotic security system that combines a Husky autonomous
+patrol vehicle, fixed IoT sensing towers, and a centralized operation center.
+As shown in Fig.~\ref{fig:system-depiction}, the robot patrols designated
+routes while the towers monitor fixed areas, providing complementary mobile and
+stationary sensing coverage. Observations are processed by the anomaly
+detection service, which generates alerts for investigation. Through the
+operation center, an operator can monitor device status, review alerts, and
+manage patrol and investigation tasks.
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/system_depiction.png}
+  \caption{PatrolKnight system deployment and operation-center interface.}
+  \label{fig:system-depiction}
+\end{figure}
+
+The deployment shown near Smith Hall includes two IoT towers, one Husky robot,
+and an operation center. The towers pair RGB-D cameras with edge computers,
+while the robot carries onboard sensing and computing for perception and
+navigation. The map interface displays patrol routes, device locations, and
+mission progress, bringing distributed sensing and robot operation into a
+shared view.
+
+\subsubsection{Subsystem Overview}
+\label{sec:subsystem-overview}
+
+PatrolKnight comprises four interconnected subsystems: IoT Tower, Anomaly
+Detection, Husky Robot, and Mission Manager. Figure~\ref{fig:subsystem-overview}
+summarizes their responsibilities and principal data flows.
+
+\begin{itemize}
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
+  \item \textbf{IoT Tower:} Provides stationary monitoring through RGB-D
+    sensing, skeleton detection, and camera-health monitoring. Each tower
+    processes observations locally and forwards perception results, device
+    status, and its configured location to the central services.
+  \item \textbf{Anomaly Detection:} Processes incoming perception and
+    device-state streams to identify human activity anomalies and unhealthy
+    cameras. It manages anomaly events and uses asynchronous AI confirmation to
+    review human activity alerts before updating their published status.
+  \item \textbf{Husky Robot:} Provides mobile patrol and investigation
+    capabilities. Its onboard autonomy and perception components support
+    localization, route execution, and navigation to assigned destinations,
+    while reporting robot location and operating status.
+  \item \textbf{Mission Manager:} Coordinates patrol and investigation tasks
+    through a centralized service and operator interface. It maintains device
+    and event records, displays robot and tower locations, and allows the
+    operator to review anomaly alerts and manage robot missions.
+\end{itemize}
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/subsystem_level_diagram.png}
+  \caption{PatrolKnight subsystems and principal data flows.}
+  \label{fig:subsystem-overview}
+\end{figure}
+
+\todo{Husky Robot and Mission Manager subsystem descriptions.}
+
+\FloatBarrier
+
+\subsubsection{IoT Subsystem}
+\label{sec:iot-desc}
+
+Each IoT tower is a fixed sensing node that reports who is in its area and
+whether its camera can currently be trusted. A tower pairs one RGB-D camera, a
+Stereolabs ZED~2i (default) or an Intel RealSense, with one edge computer, an
+NVIDIA DGX Spark or a Jetson Orin Nano, running containerized components. The
+camera driver publishes rectified color with aligned metric depth at about
+30~Hz (854~\texttimes~480 for the ZED, 848~\texttimes~480 for the RealSense).
+
+\inlinelabel{Skeleton Detection.}
+A ROS~2 node converts each RGB-D frame into tracked 3D skeletons
+(Fig.~\ref{fig:iot-skeleton}). RTMO-M \cite{lu2024rtmo}, a one-stage
+multi-person pose model run with MMPose \cite{mmpose2020}, returns 17 COCO
+keypoints \cite{lin2014coco} per person as pixel coordinates $(u_i, v_i)$ with
+a confidence $c_i$. BoT-SORT \cite{aharon2022botsort}, through BoxMOT
+\cite{brostrom2023boxmot}, assigns persistent person IDs using OSNet appearance
+features \cite{zhou2019osnet} trained on MSMT17 \cite{wei2018msmt17}; a track
+with fewer than half of its joints visible is kept but not updated, so partial
+occlusion does not corrupt it.
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=0.78\linewidth]{figures/iot_skeleton.png}
+  \caption{Outdoor skeleton detection and person tracking.}
+  \label{fig:iot-skeleton}
+\end{figure}
+
+Each joint with $c_i \ge 0.30$ receives a depth $Z_i$ by \emph{person-depth
+clustering}: the valid depths in a 7~\texttimes~7 patch around the keypoint are
+clustered, and the cluster nearest the keypoint that agrees with the person's
+median joint depth is used (Section~\ref{sec:skeleton-mat}). The joint is
+deprojected with the camera intrinsics, $X_i = (u_i - c_x) Z_i / f_x$ and
+$Y_i = (v_i - c_y) Z_i / f_y$. Each frame yields one \texttt{SkeletonFrame3D}
+message with $[X_i, Y_i, Z_i, c_i]$ for all 17 joints of each confirmed track,
+in meters in the camera optical frame and stamped with the capture time; a
+joint without a valid depth is NaN, never zero. The overlay in
+Fig.~\ref{fig:iot-skeleton} labels each track with its ID and a single
+person-level position for display.
+
+\inlinelabel{Camera Health Monitor.}
+A CPU-only node checks frames at 5~Hz for occlusion, overexposure, and degraded
+depth, and changes a flag only when at least 80\% of the samples in a 2~s window
+agree. Its thresholds are uncalibrated initial values.
+
+\inlinelabel{Outputs to Anomaly Detection.}
+The Zenoh bridge publishes each tower's skeletons with map-frame joints, where
+$Z$ is height above the ground, and a tower state carrying the configured map
+pose and the health flags (Section~\ref{sec:anomaly-desc}).
+\todo{Zenoh bridge (teammate): communication architecture, camera-to-map
+transform, key expressions, message rates, and transport implementation.}
+
+\FloatBarrier
+\subsubsection{Anomaly Detection Subsystem}
+\label{sec:anomaly-desc}
+
+Anomaly Detection is a central service that turns all towers' skeletons and
+tower states into anomaly events for Mission Manager, each with a UUID, the
+active types, a map position, and a confidence. It supports four anomaly types:
+three human anomalies detected per person from skeletons, \texttt{lying\_down},
+\texttt{trespassing}, and \texttt{loitering}, and \texttt{camera\_unhealthy},
+raised per tower from its camera-health flags.
+\todo{Zenoh transport (teammate): subscriptions, publication, message schemas,
+and Mission Manager interface.}
+
+\inlinelabel{Temporal Resampler.}
+Because the human rules vote over fixed time windows, each tower's irregular,
+sometimes out-of-order stream is resampled onto a 20~FPS grid in source
+(capture) time. Each joint is linearly interpolated between its own
+observations within $R = 500$~ms on both sides, without extrapolation; brief
+tracker ID switches are repaired and persons outside the field of view are
+masked, at the cost of at least $2R = 1$~s of lag.
+
+\inlinelabel{Rule-based Detection.}
+Each human rule votes on every resampled sample of a person; a type is active
+when at least 80\% of a full window votes positive, with the vote ratio as its
+confidence. \texttt{lying\_down} (5~Hz, 2~s window) votes positive when the
+torso is within $30^\circ$ of horizontal and the person is not bending forward,
+\texttt{trespassing} (5~Hz, 2~s) when the person's median map position is
+inside a restricted-zone polygon, and \texttt{loitering} (1~Hz, 30~s) when it
+stays within 2.0~m of the window's first sample. Fig.~\ref{fig:rule-detection}
+illustrates the three human types on synthetic skeletons. In contrast,
+\texttt{camera\_unhealthy} uses neither skeletons nor voting windows: each
+tower state is evaluated on arrival, and an event with confidence 1.0 is raised
+at the tower position while any health flag is set, until all flags clear or no
+tower state arrives for 5~s.
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/rule_based_detection.png}
+  \caption{Rule-based anomaly detection on synthetic skeleton inputs.}
+  \label{fig:rule-detection}
+\end{figure}
+
+\inlinelabel{Anomaly Registry.}
+A person's active human types are merged into one event, published immediately
+and refreshed at 1~Hz. An episode, one activation of one type for one person,
+ends after 3~s of normal observations or 5~s without data; Mission Manager then
+expires the event after \texttt{degrade\_sec}, a confidence-scaled timeout, and
+operator-resolved events are never republished. A started trespassing episode
+not denied by AI review persists: the event follows the person out of the zone
+and holds the last-seen position for 60~s, giving the robot a destination to
+investigate. While a tower's camera is unhealthy, its human events are withheld
+and then republished under their original IDs after recovery.
+
+\inlinelabel{Asynchronous AI Confirmation.}
+When an API key is configured, each new human episode is reviewed once in the
+background by Anthropic's \texttt{claude-opus-5-5} model from a snapshot of the
+person's recent joints (positions for loitering). Publishing never waits: a
+confirm raises the rule confidence $c$ to $c + 0.5(1 - c)$, a heuristic rather
+than a calibrated probability, and a deny removes the type for the rest of the
+episode. Errors, timeouts, and insufficient evidence never count as a deny.
+
+\FloatBarrier
+
+\subsection{Modeling, Analysis, and Testing}
+\todo{Modeling, analysis, and testing of the remaining subsystems.}
+
+\subsubsection{Skeleton Detection}
+\label{sec:skeleton-mat}
+
+\inlinelabel{Depth-method selection.}
+The original method took the median of the valid depths in a 3~\texttimes~3
+window around each keypoint, which near the silhouette can return the
+background: in Fig.~\ref{fig:skeleton-depth-example}, three of four valid
+samples at the right ear lay on a wall, giving 7.84~m for a person at about
+1.9~m. Both methods were compared offline on identical frames of one recording
+of one person at about 1.93~m, counting \emph{jumps}: frame-to-frame changes
+above 10~cm in the optical-axis depth $Z$. Clustering removed 317 of the
+baseline's jumps, including all face-joint jumps, introduced none, and left
+static torso and limb joints within 0.2~mm median absolute deviation of the
+baseline; without the person-depth term, 117 face jumps returned. The
+parameters were tuned on this same static, unoccluded recording, so the result
+supports clustering for the silhouette failure mode, not general accuracy.
+
+\begin{figure}[hbp]
+  \centering
+  \includegraphics[width=0.7\linewidth]{figures/depth_method_example.png}
+  \caption{Joint-depth sampling near a silhouette boundary.}
+  \label{fig:skeleton-depth-example}
+  \floatnote{Right ear, keypoint confidence 0.77. (a, b) 3~\texttimes~3 window
+    and 7~\texttimes~7 patch; (c) joint $Z$ over the event.}
+\end{figure}
+
+\inlinelabel{Throughput.}
+In two live 120~s runs with one or two people in view, both methods kept up
+with the camera's roughly 29.9~FPS (29.71~FPS baseline, 29.67~FPS clustering).
+This does not show equal cost: inference and tracking used about 23~ms of each
+33~ms frame interval, and clustering added about 0.62~ms per person offline.
+
+\inlinelabel{Output consistency and repeatability.}
+Joints recomputed from the recorded depth, 2D keypoints, and intrinsics matched
+the published values within $4.8 \times 10^{-7}$~m over 12,519 joints. For one
+person standing still at about 2.6~m (447 frames, baseline method only), the
+standard deviation of $Z$ was 1.28~cm at the left shoulder and 1.98~cm at the
+left wrist, and at most 1.0~cm in $X$ and $Y$; this is repeatability without
+ground truth, not accuracy.
+
+\FloatBarrier
+\subsubsection{Anomaly Detection}
+\label{sec:anomaly-mat}
+
+All Anomaly Detection evidence uses synthetic skeletons, with mocked AI reviews
+except six real Claude API calls and no measurements on live tower input; it
+shows that the implementation behaves as designed, not how accurately it
+detects real events.
+
+\inlinelabel{Temporal resampling and rule triggering.}
+Synthetic single-person recordings with irregular timestamps (about 6, 10, and
+15~Hz) were replayed through the main loop with real message decoding on a
+simulated transport session. The output followed the 20~Hz grid exactly, a
+single-frame ID switch was repaired, a joint missing from one raw frame was
+interpolated from its own neighbors, and each replay produced only its expected
+type, at the person's median position, under one UUID. The later field-of-view
+filter and joint-spike repair remain untuned on live data.
+
+\inlinelabel{AI confirmation.}
+Six synthetic scenarios were each sent once to the real Claude API. The model
+confirmed the three clear cases: a person lying on the floor, a person entering
+and staying in the zone, and a person waiting about 45~s within 1~m. It denied
+two edge cases, a person bent about 85\textdegree{} over a desk and a person
+outside the zone whose upper-body depth was displaced 2~m into it. It also
+confirmed loitering for one tracker ID reused by passers-by, because loitering
+evidence contains positions only. Answers took 2.6--5.1~s; six single-shot
+verdicts do not establish verdict accuracy or production latency.
+
+\inlinelabel{Persistent tracking and camera health.}
+Recorded demonstrations with synthetic input and a mocked reviewer showed a
+trespassing event following the person out of the zone, holding the last-seen
+position, and expiring, and a tower's human events being suspended during a
+camera fault and republished after recovery. Publication was observed as
+transport calls, not on a running Mission Manager; end-to-end latency and
+interoperation with the live bridge and Mission Manager remain untested.
+
+\subsubsection{Zenoh Communication}
+\label{sec:zenoh-mat}
+
+\todo{Zenoh communication modeling, analysis, and testing (teammate).}
+
+\subsection{FVD Performance Evaluation}
+\label{sec:fvd}
+
+\subsubsection{Overview}
+
+The Fall Validation Demonstration evaluated PatrolKnight's complete
+security-patrol workflow in the outdoor area between Smith Hall and
+Newell-Simon Hall. The system comprised one Husky patrol robot, two IoT towers,
+and a centralized Mission Manager workstation. The demonstration brought
+together all four subsystems to perform autonomous patrol, detect anomalies,
+investigate selected events, support operator verification, and resume the
+interrupted patrol.
+
+\subsubsection{Demonstration Objectives}
+
+The demonstration aimed to validate the following integrated capabilities:
+
+\begin{itemize}
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
+  \item \textbf{Mission preparation and monitoring:} Load and edit patrol
+    missions, use the anomaly heatmap to inform waypoint selection, and monitor
+    device and mission status.
+  \item \textbf{Autonomous patrol:} Execute the selected route and reach its
+    waypoints without collisions or safety interventions.
+  \item \textbf{Anomaly detection:} Identify lying down, trespassing, and
+    loitering within the specified detection windows.
+  \item \textbf{Investigation and verification:} Interrupt patrol upon operator
+    assignment, navigate to the investigation waypoint, and provide live video
+    for operator assessment.
+  \item \textbf{Mission resumption:} Record the operator's decision and resume
+    the remaining patrol after the event is resolved.
+\end{itemize}
+
+\subsubsection{Success Criteria}
+
+The acceptance criteria were defined in the FVD test plan and covered both
+individual functions and transitions between subsystems
+(Table~\ref{tab:fvd-criteria}).
+
+\begin{table}[!htbp]
+  \centering
+  \caption{FVD success criteria.}
+  \label{tab:fvd-criteria}
+  \begin{tabular}{@{}p{4.2cm}p{\dimexpr\linewidth-4.2cm-2\tabcolsep\relax}@{}}
+    \toprule
+    \tablehead{Evaluation item} & \tablehead{Success criterion} \\
+    \midrule
+    Mission management & Create, load, edit, and delete mission waypoints, with
+      the route reflecting 100\% of changes. \\
+    Anomaly heatmap & Display simulated historical data, update heatmap
+      intensity with real-time anomaly events, and support waypoint placement
+      based on the heatmap. \\
+    Device monitoring & Refresh device status on the dashboard at least at
+      2~Hz. \\
+    Autonomous patrol & Reach 100\% of patrol waypoints with zero collisions and
+      zero safety interventions. \\
+    Human anomaly\newline detection & Correctly classify lying down within 5~s,
+      trespassing within 5~s, and loitering within 35~s of the respective
+      behavior's onset. \\
+    Investigation dispatch & In every trial, suspend patrol and begin navigating
+      toward the nearest lanelet point to the anomaly within 2~s of operator
+      assignment. \\
+    Investigation arrival & Reach within 1.0~m of the investigation waypoint. \\
+    Verification and\newline resumption & Open the verification window within 1~s of
+      arrival, display live video from the robot and source IoT device, record
+      the operator's True/False/Unclear decision, and resume patrol. \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\FloatBarrier
+\subsubsection{Performance Results}
+
+All acceptance criteria in Table~\ref{tab:fvd-criteria} were met during the
+FVD. The operator successfully loaded and modified the patrol mission, used the
+historical anomaly heatmap, and monitored device status through the dashboard.
+Route updates reflected the waypoint changes, and live anomaly events updated
+the heatmap.
+
+The Husky completed all patrol waypoints with no collisions or safety
+interventions. The system correctly detected the lying-down, trespassing, and
+loitering scenarios within their respective time limits. Following operator
+assignment, the robot suspended its patrol and began navigating toward the
+investigation waypoint within the required response time, reaching the
+specified position tolerance.
+
+Upon arrival, the verification window opened within the required interval and
+displayed live video from both the robot and the source IoT tower. The
+operator's assessment was recorded, and the robot resumed its interrupted
+patrol and completed the remaining waypoints. The demonstration therefore
+validated the integrated workflow from mission preparation through anomaly
+investigation and patrol resumption.
+
+\subsection{Strengths and Weaknesses}
+\label{sec:strengths-weaknesses}
+
+The system satisfied all success criteria in the FVD and FVD Encore
+demonstrations. The following discussion highlights strengths observed during
+the demonstrations and areas where further improvements could extend the
+system's capabilities.
+
+\inlinelabel{Strengths:}
+
+\inlinelabel{Crowded-scene perception:} During FVD Encore, a single IoT tower
+processed more than ten people simultaneously without an obvious slowdown in
+its displayed perception output, demonstrating its ability to handle crowded
+scenes.
+
+\todo{Additional strengths from teammates.}
+
+\inlinelabel{Weaknesses and Potential Improvements:}
+
+\inlinelabel{Lighting sensitivity:} A person wearing dark clothing and lying on
+the ground blended into the scene against a bright background, preventing
+reliable skeleton detection. Exposure adjustment and local contrast enhancement
+could be evaluated to improve detection under these conditions.
+
+\inlinelabel{Onboard computing limits:} CPU and GPU saturation on the Husky's
+Jetson Orin NX prevented onboard skeleton detection from running alongside the
+Husky's existing software. Consequently, robot-based skeleton reporting was
+omitted from the final deployment. More powerful or dedicated perception
+hardware could enable this capability.
+
+\todo{Additional weaknesses and improvements from teammates.}
+

@@ -1,0 +1,91 @@
+\section{Conclusions}
+
+\subsection{Lessons Learned}
+\textcolor{red}{[todo]: need to check}
+
+\inlinelabel{Diagnose the failure before choosing the fix.}
+The depth-sampling problem looked like noise but was caused by background depth
+leaking in at the person's silhouette. Replaying the same frames offline with
+each method isolated that cause and gave a targeted fix that could be measured
+(Section~\ref{sec:skeleton-mat}). Recording data and building a replay setup
+early paid off more than tuning parameters on live runs.
+
+\inlinelabel{Simple, inspectable methods are worth more when data is scarce.}
+Without sponsor data, a learned anomaly model could not be trained or validated
+in time. Rule-based detectors with temporal voting had thresholds the team
+could reason about, debug, and tune before FVD. Adding the AI review as an
+asynchronous layer that never blocks publishing kept its latency and failures
+out of the critical path.
+
+\inlinelabel{Interfaces need conventions for time, frames, and missing data.}
+Many integration problems happened at boundaries: irregular and out-of-order
+frame timing, tracker ID switches, unsynchronized sensor clocks, and joints
+without valid depth. Fixing conventions early, such as stamping data with
+capture time, publishing joints in the map frame, and marking missing values
+as NaN rather than zero, let each subsystem handle these cases on its own
+instead of during integration.
+
+\inlinelabel{Mocks speed up development but do not replace integration.}
+Dummy topics and synthetic skeletons let subsystems be developed before their
+inputs existed. However, they tested only the behavior the team expected, and
+the full system first ran as a whole at the PR11 dress rehearsal. Earlier,
+even partial, end-to-end runs on live data would have exposed integration
+problems sooner.
+
+\inlinelabel{Compute is a system-level budget.}
+Each subsystem fit within its computer on its own, but onboard skeleton
+detection and the Husky's autonomy stack could not share the Orin NX.
+Compute, like power and bandwidth, should be allocated across subsystems at
+design time rather than discovered during integration.
+
+\inlinelabel{Depending on external hardware is a schedule risk.}
+The largest schedule impact came from platforms the team did not control: the
+K7 and the golf-cart LSV. Moving to a platform the team owned removed that
+dependency but required building the robot up from its base. A team-controlled
+fallback platform should be in place from the start, not adopted after the
+primary platform falls through.
+
+\inlinelabel{Field conditions must be tested in the field.}
+Lighting, Wi-Fi coverage, and battery runtime all behaved differently outdoors
+than in the lab, and each became a risk or a weakness. Outdoor testing should
+begin as soon as a subsystem first works, not when the system is integrated.
+
+\subsection{Future Work}
+\textcolor{red}{[todo]: need to check}
+
+\inlinelabel{Measure detection accuracy on real data.}
+FVD showed that each anomaly type is detected within its time limit in staged
+scenarios, but precision and recall on live tower input have not been
+measured. Recording and labeling outdoor sessions with natural pedestrian
+traffic would allow the detectors, the AI review, and the confidence boost to
+be evaluated and calibrated, along with the camera-health thresholds, which
+still use uncalibrated initial values.
+
+\inlinelabel{Improve perception robustness.}
+Exposure control, local contrast enhancement, or an additional sensing
+modality such as thermal imaging could address missed detections of people in
+dark clothing against bright backgrounds. Maintaining person identity across
+towers would allow tracking through gaps in coverage and would fix the
+tracker-ID reuse that can produce false loitering confirmations.
+
+\inlinelabel{Restore onboard perception on the robot.}
+Dedicated perception hardware on the Husky would let the robot confirm an
+anomaly with its own sensors on arrival instead of relying only on the tower
+and the operator's video review.
+
+\inlinelabel{Expand anomaly coverage.}
+A learned detector could cover behaviors that are hard to express as rules,
+using the rule-based events and the operator's True/False decisions as
+training labels.
+
+\inlinelabel{Validate the heatmap with real patrol history.}
+The heatmap was demonstrated with simulated history. With access to real
+incident logs, it could be evaluated and extended to the learned waypoint
+suggestion originally planned.
+
+\inlinelabel{Transfer to the sponsor's platform.}
+The mission, detection, and communication layers do not depend on the Husky.
+Porting the autonomy interface to Knightscope's K7 or the LSV and measuring
+end-to-end latency from detection to robot dispatch would show whether the
+system is ready for deployment.
+
