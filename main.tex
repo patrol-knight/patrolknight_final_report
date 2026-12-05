@@ -101,12 +101,7 @@
 % 11  References                       1    pp  0.3
 %     Total                           30.5  pp 20.0   (hard limit: 35 pp)
 %
-% \pagebudget{pages}{weight} prints the target under each graded heading.
-% Set \showbudgetfalse to hide every marker before submission.
-\newif\ifshowbudget
-\showbudgettrue
-\newcommand{\pagebudget}[2]{\ifshowbudget\par\noindent
-  \textcolor{blue}{\textbf{[Target: #1 page(s) \textbar{} Weight: #2/20]}}\par\fi}
+% Each graded heading carries a "% Page budget" comment with its target.
 
 % Start every top-level section on a new page while drafting, so each
 % section's length can be compared with its target. Comment this out for the
@@ -211,7 +206,7 @@ Sponsor: \textbf{Knightscope}
 \begin{center}
   {\fontsize{20pt}{24pt}\selectfont\bfseries Abstract\par}
 \end{center}
-\pagebudget{0}{0.2}
+% Page budget: 0 page(s) | Weight: 0.2/20
 \todo{Summarize the problem, approach, key results, and conclusions (250 words maximum).}
 \clearpage
 
