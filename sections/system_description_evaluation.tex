@@ -155,13 +155,81 @@ episode. Errors, timeouts, and insufficient evidence never count as a deny.
 \subsubsection{Mission Manager Subsystem}
 \label{sec:mission-desc}
 
-\todo{Mission Manager subsystem description.}
+The Mission Manager is the operator's console and the coordination point of the
+system. As Figure~\ref{fig:mm-arch} shows, the browser sends commands to a
+FastAPI backend over REST and receives live state and video signaling over one
+WebSocket, while only the backend talks to the devices and Anomaly Detection,
+through a Zenoh router hosted on the same machine. Each device's Zenoh bridge
+exposes only the state and commands other subsystems need, keeping the
+device's ROS~2 graph local. The host also serves NTP so that all devices share
+one clock.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.85\linewidth]{figures/mm_architecture.png}
+  \caption{Mission Manager software architecture and Zenoh interfaces.}
+  \label{fig:mm-arch}
+\end{figure}
+
+\inlinelabel{Mission planning.}
+Missions are drawn on the site's Lanelet2 map, the same map on which the Husky
+navigates (Figure~\ref{fig:mm-ui}). Waypoints snap onto lanes, routes follow the
+lanelet graph, and a mission can loop and hold the robot at each waypoint for a
+dwell time.
+
+\inlinelabel{Anomaly heatmap.}
+A heatmap of past anomalies under the lanes guides waypoint placement. Each
+closed anomaly $i$ receives a weight
+\begin{equation}
+  w_i = v(r_i)\,\tau(T_i)\,c_i^{[r_i \in C]}\,2^{-a_i/h},
+\end{equation}
+where $v(r_i)$ weights the operator's verdict (1.0 true, 0.5 unclear, 0.15
+false, 0.3 expired), $\tau(T_i)$ weights the anomaly type, the detector
+confidence $c_i$ applies only to unverified events
+($C = \{\text{unclear}, \text{expired}\}$), and $a_i$ is the event's age in days
+with half-life $h = 7$~days. The heat at a map point $s$ sums one Gaussian per
+event and is drawn on a fixed linear scale:
+\begin{equation}
+  H(s) = \sum_i w_i \exp\!\left(-\frac{\lVert s - s_i \rVert^2}{2\sigma^2}\right),
+  \qquad
+  I(s) = \min\!\left(1, \frac{H(s)}{H_\text{full}}\right),
+\end{equation}
+with $\sigma = 4$~m and $H_\text{full} = 4$. A fresh true positive thus adds
+exactly 1 at its location, or one quarter of full color, so a verification made
+during a patrol visibly reddens that spot. Because no real patrol data existed,
+the map starts from a simulated 35-day history (Section~\ref{sec:risk}).
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.7\linewidth]{figures/mission_manager_ui.png}
+  \caption{Mission Manager interface during an outdoor patrol test.}
+  \label{fig:mm-ui}
+  \floatnote{Orange: patrol route and waypoints; blue arrow: Husky pose; purple
+    squares: IoT towers.}
+\end{figure}
+
+\inlinelabel{Mission and investigation control.}
+Two state machines coordinate operator commands with asynchronous robot and
+anomaly events. The mission state machine sends the
+robot one navigation goal at a time. When the operator assigns an anomaly, the
+investigation state machine takes control of the robot and blocks mission
+commands until it ends. The robot stops at the closest lane point from which
+the anomaly is within 4~m ahead, and a verification window then shows the live
+robot and tower cameras. The operator's verdict is sent back to Anomaly
+Detection, and the patrol rejoins at the nearest waypoint. If the robot is
+offline for 10~s, both machines return to idle.
+
+\inlinelabel{Live video.}
+Video travels over WebRTC directly from each device to the browser; only the
+signaling passes through Zenoh and the backend, which keeps the high-bandwidth
+stream off the central computer. A GStreamer pipeline on each device encodes
+H.264 at up to 30~fps and drops stale frames before the encoder to keep latency
+low.
 
 \FloatBarrier
 
 \subsection{Modeling, Analysis, and Testing}
 % Page budget: 3 page(s) | Weight: 2.0/20
-\todo{Modeling, analysis, and testing of the remaining subsystems.}
 
 \subsubsection{Skeleton Detection}
 \label{sec:skeleton-mat}
@@ -239,10 +307,105 @@ camera fault and republished after recovery. Publication was observed as
 transport calls, not on a running Mission Manager; end-to-end latency and
 interoperation with the live bridge and Mission Manager remain untested.
 
-\subsubsection{Zenoh Communication}
+\subsubsection{Communication and Field Network}
 \label{sec:zenoh-mat}
 
-\todo{Zenoh communication modeling, analysis, and testing (teammate).}
+\inlinelabel{Edge processing.}
+On an early tower configuration, the local RGB-D stream required about
+580~Mbit/s at 60~Hz, whereas the skeleton messages sent over Zenoh stayed below
+about 1~Mbit/s, which supported running perception on each device. With all
+three devices running (Figure~\ref{fig:traffic}), the backend received
+0.41~Mbit/s on average and 1.3~Mbit/s at peak, most of it skeleton data from a
+tower while a person was in view; video bypasses the backend. When the Zenoh
+router was deliberately stopped, the tower's perception pipeline kept running
+without a restart.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.8\linewidth]{figures/backend_traffic.png}
+  \caption{Mission Manager backend traffic during the three-device baseline.}
+  \label{fig:traffic}
+\end{figure}
+
+\inlinelabel{Field network and time synchronization.}
+Figure~\ref{fig:network}(a) shows the final field network: two routers share
+one SSID and subnet, the second acting as an access point over an Ethernet
+backhaul to extend coverage, and the Mission Manager host serves NTP because the
+isolated LAN cannot reach external time servers. The measured clock offsets
+between the devices and the backend stayed within about 1~ms. In a laptop walk
+between the routers (Figure~\ref{fig:network}(b)), lowering the ARP retry
+interval from 1000 to 100~ms cut the interruption at each roam from about 1.1~s
+to 0.16--0.34~s, with 7 roams and 6 lost packets in 8.5~min. Router~A alone
+covered the patrol route, so the Husky itself did not roam.
+
+\begin{figure}[h]
+  \centering
+  \begin{subfigure}[b]{0.38\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/field_network.png}
+    \caption{Dual-access-point field network}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.59\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/roam_timeline.png}
+    \caption{Roaming walk with 100~ms ARP retry}
+  \end{subfigure}
+  \caption{Field network and roaming test.}
+  \label{fig:network}
+\end{figure}
+
+\inlinelabel{Network performance.}
+Table~\ref{tab:network} summarizes three outdoor recordings. No device lost its
+Zenoh connection, and all had median round-trip times (RTTs) of 4--6~ms, but
+the Husky had a much longer tail than the stationary towers
+(Figure~\ref{fig:link}(a)). Its link stalled for 500--580~ms at points spread
+along the whole route (Figure~\ref{fig:link}(b)) and also at strong signal, so
+location and weak signal alone do not explain the stalls. After the robot's Wi-Fi settings were
+adjusted, its 95th-percentile RTT fell from 206 to 63~ms, but the 99th
+percentile stayed near 400~ms and the cause remains unresolved. Live video
+reached 29.4~fps from the Husky and 30.0~fps from the tower with no packet
+loss.
+
+\begin{figure}[h]
+  \centering
+  \begin{subfigure}[b]{0.55\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/rtt_cdf.png}
+    \caption{Ping RTT distribution per device}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.40\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/husky_rtt_route.png}
+    \caption{Husky RTT along the route}
+  \end{subfigure}
+  \caption{Link quality during the three-device baseline.}
+  \label{fig:link}
+\end{figure}
+
+\begin{table}[h]
+  \centering
+  \caption{Network measurements from three outdoor recordings.}
+  \label{tab:network}
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}Xccccc@{}}
+    \toprule
+    \tablehead{Recording} & \tablehead{Duration} & \tablehead{Husky RTT}
+      & \tablehead{Tower RTT} & \tablehead{Husky cmd.} &
+      \tablehead{Husky} \\
+     & \tablehead{(min)} & \tablehead{p50/p95/p99 (ms)} &
+      \tablehead{p95 (ms)} & \tablehead{RTT p95 (ms)} & \tablehead{gaps} \\
+    \midrule
+    Three-device baseline (Husky, two towers) & 15.0 & 4.2 / 123 / 476 &
+      47, 52 & 57 & 1 \\
+    First patrol (Husky, one tower) & 19.6 & 5.3 / 206 / 495 & 18 & 251 & 1 \\
+    Follow-up patrol, longer route & 8.3 & 6.3 / 63 / 404 & 21 & 15 & 0 \\
+    \bottomrule
+  \end{tabularx}
+  \floatnote{Gaps: intervals longer than three expected periods without a
+    Husky state message. The follow-up patrol followed the Wi-Fi setting
+    changes.}
+\end{table}
 
 \subsection{FVD Performance Evaluation}
 \label{sec:fvd}

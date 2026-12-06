@@ -40,6 +40,9 @@
 \usepackage{caption}
 \DeclareCaptionFont{tenbf}{\rmfamily\fontsize{10}{12}\selectfont\bfseries}
 \captionsetup{font=tenbf}
+% Side-by-side panels (a), (b) inside one figure, same caption font.
+\usepackage{subcaption}
+\captionsetup[sub]{font=tenbf}
 % Tables: cells Times New Roman 10 pt; wrap header cells in \tablehead{}.
 \usepackage{etoolbox}
 \AtBeginEnvironment{table}{\fontsize{10}{12}\selectfont}
