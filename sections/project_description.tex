@@ -1,4 +1,16 @@
 \section{Project Description}
 % Page budget: 0.5 page(s) | Weight: 0.3/20
-\todo{Problem, motivation, objectives, and project scope.}
 
+Securing large outdoor and semi-structured environments, such as university campuses, corporate parks, and industrial complexes, requires continuous monitoring and rapid incident response. Conventional security operations rely heavily on manual patrols and passive surveillance camera networks. However, human-led patrols are labor-intensive, costly to scale, and susceptible to fatigue, while static camera feeds force operators to monitor multiple screens continuously without automated incident prioritization or immediate physical verification.
+
+\paragraph{User Needs}
+To address these operational gaps, our team identified four core user needs for an intelligent security patrol solution:
+\begin{itemize}
+    \item \textbf{Continuous Coverage:} Reliable, autonomous patrol coverage across large outdoor environments without requiring constant manual teleoperation.
+    \item \textbf{Intuitive Mission Setup:} Easy waypoint selection and patrol configuration that allows non-expert security personnel to define and modify routes without prior robotics knowledge.
+    \item \textbf{Real-Time Anomaly Detection and Response:} Prompt identification of safety-critical events—such as individuals lying down, loitering, or trespassing—followed by rapid on-site verification.
+    \item \textbf{Balanced Human Oversight:} Reduced routine operator workload while keeping human decision-makers in the loop for high-level mission control and incident investigation.
+\end{itemize}
+
+\paragraph{Proposed Method and Project Scope}
+To satisfy these needs, Team E developed \textbf{PatrolKnight}, an intelligent patrol security robotics system that integrates an autonomous mobile patrol robot, fixed environmental sensing stations, and a centralized operator interface. Rather than replacing security personnel, PatrolKnight was designed to act as a force multiplier through four primary capabilities: (1) \emph{data-driven waypoint recommendation}, which leverages an anomaly heatmap to suggest high-priority patrol locations; (2) \emph{operator-in-the-loop mission configuration}, enabling security staff to review, customize, and launch patrol routes with minimal effort; (3) \emph{automated patrol route generation and execution}, allowing the mobile robot to navigate safely and continuously along designated pathways; and (4) \emph{autonomous anomaly response with dynamic rerouting}, wherein detected anomalies trigger real-time operator alerts, dynamic path replanning to the incident site for live video inspection, and seamless resumption of the original patrol route once resolved. The remainder of this report details the system's operational use case, engineering requirements, architecture, implementation, and validation results.

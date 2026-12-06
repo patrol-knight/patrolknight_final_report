@@ -1,4 +1,31 @@
 \section{Use Case}
 % Page budget: 1.5 page(s) | Weight: 1.0/20
-\todo{Operational scenario the system is designed for.}
 
+PatrolKnight is designed for routine security monitoring and rapid incident verification in large, semi-structured outdoor environments such as university campuses, corporate parks, and industrial complexes. In our target deployment scenario—the outdoor pedestrian courtyard and walkways between Smith Hall and Newell-Simon Hall—a single security operator oversees the area from a centralized workstation while coordinating two stationary Internet of Things (IoT) sensing towers and a Clearpath Husky A200 autonomous mobile robot.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.92\linewidth]{figures/use_case.png}
+    \caption{End-to-end operational use case of the PatrolKnight system, illustrating the closed-loop workflow from AI-assisted mission planning and autonomous patrol to real-time anomaly detection, operator-directed investigation, and patrol resumption.}
+    \label{fig:use_case}
+\end{figure}
+
+\paragraph{Operational Workflow}
+As illustrated in Figure~\ref{fig:use_case}, the system operates through a continuous, six-stage human-in-the-loop patrol cycle:
+
+\begin{enumerate}
+    \item \textbf{Mission Planning with Recommended Waypoints:} At the start of a shift, the security operator opens the web-based Mission Manager interface, which displays a map of the patrol zone along with pre-saved missions and an AI-generated anomaly heatmap. Based on historical risk patterns, the system recommends high-priority patrol waypoints. The operator can review these suggestions, add or remove custom checkpoints, and distinguish between AI-suggested and manually added waypoints via color-coded markers. Once satisfied, the operator publishes the finalized mission to the robot stack without needing robotics-specific expertise.
+
+    \item \textbf{Autonomous Patrol Execution:} Upon receiving the mission waypoints, the Husky A200 robot computes a collision-free patrol route constrained within designated navigable walkways (lanelets). The robot then executes the patrol autonomously at a steady cruising speed while continuously publishing its pose, planned trajectory, and system health telemetry back to the Mission Manager dashboard for real-time operator awareness.
+
+    \item \textbf{Real-Time Anomaly Detection:} Concurrently, stationary IoT sensing towers positioned at key vantage points continuously monitor pedestrian activity using RGB-D vision and skeleton tracking. The Anomaly Detection subsystem evaluates temporal human pose and movement history to identify three safety-critical behaviors: \emph{lying down} (e.g., a medical emergency or fall), \emph{loitering} (prolonged suspicious presence), and \emph{trespassing} (entry into restricted zones).
+
+    \item \textbf{Operator Confirmation and Investigation Selection:} When an anomaly is detected, the system immediately transmits a structured alert containing the anomaly type, timestamp, and localized world coordinates to the Mission Manager. The interface displays a visual warning to the operator and prompts for a route replan. Keeping the human operator in the loop prevents unnecessary dispatches caused by benign events; the operator reviews the alert and confirms or selects the target investigation location.
+
+    \item \textbf{Dynamic Rerouting and Live Investigation:} After receiving operator confirmation, the robot dynamically generates a new collision-free path from its current pose to the closest navigable lanelet point adjacent to the incident site and updates the displayed route on the dashboard. Upon arriving at the investigation point, the robot activates a low-latency live video stream to the operator's browser, allowing security personnel to visually inspect the scene and determine whether human security intervention or emergency services are required.
+
+    \item \textbf{Patrol Route Resumption:} Once the operator verifies that the incident has been resolved or handed off to human responders, the operator clears the investigation state. The robot automatically plans a return path back to its original patrol route and seamlessly resumes routine autonomous coverage.
+\end{enumerate}
+
+\paragraph{Operational Boundaries and System Oversight}
+Throughout all six stages, the Mission Manager maintains continuous device monitoring and status notifications. If an unexpected system fault or robot-stack shutdown occurs, the dashboard alerts the operator immediately so manual oversight can be assumed. By combining persistent fixed-camera monitoring, autonomous mobile verification, and intuitive operator control, this use case eliminates the need for constant manual teleoperation while preserving human judgment for security-critical decisions.
