@@ -121,44 +121,12 @@ raised per tower from its camera-health flags.
 
 
 \inlinelabel{Zenoh Transport.}
-A Python transport module is the only part of Anomaly Detection that touches
-Zenoh (Table~\ref{tab:zenoh-keys}). Detectors receive and pass plain
-dictionaries, and a single codec file holds the JSON encoding, so the wire
-format can change without touching detection code. Skeletons from all devices
-arrive through a ring buffer of 128 frames that drops the oldest when full, so
-a slow detector works on recent frames instead of falling behind. Device states
-are cached with their arrival time, and a state older than 2~s is treated as
-missing. Each anomaly is published on \texttt{anomalies/\{id\}/state}: the
-first message creates the event on Mission Manager, and every active event is
-republished at 1~Hz with all its fields, so a late-joining Mission Manager
-recovers the full set. Outgoing payloads are validated before sending, with a
-UUID, map-frame position, types, a confidence in $[0, 1]$, and a degrade time
-after which Mission Manager expires an event that is no longer refreshed.
-Incoming messages are validated leniently: unknown fields are kept, and
-malformed messages or messages whose ID does not match their key are logged and
-dropped.
-
-\begin{table}[h]
-  \centering
-  \caption{Zenoh key expressions used by Anomaly Detection.}
-  \label{tab:zenoh-keys}
-  \begin{tabularx}{\linewidth}{@{}lll>{\raggedright\arraybackslash}X@{}}
-    \toprule
-    \tablehead{Key expression} & \tablehead{Direction} & \tablehead{Rate}
-      & \tablehead{Content} \\
-    \midrule
-    \texttt{devices/\{id\}/skeleton} & Tower, Husky $\to$ AD & Per frame
-      & Map-frame joints and confidences per person \\
-    \texttt{devices/\{id\}/state} & Tower, Husky $\to$ AD, MM & 2~Hz (tower)
-      & Map pose, field of view, camera-health flags \\
-    \texttt{anomalies/\{id\}/state} & AD $\to$ MM & 1~Hz
-      & UUID, types, position, confidence, degrade time \\
-    \texttt{anomalies/\{id\}/feedback} & MM $\to$ AD & On verdict
-      & Operator resolution \\
-    \bottomrule
-  \end{tabularx}
-  \floatnote{AD: Anomaly Detection; MM: Mission Manager.}
-\end{table}
+A Python transport module connects Anomaly Detection to Zenoh and hands the
+detectors plain dictionaries. Skeletons from all devices pass through a
+128-frame buffer that drops the oldest frames, so a slow detector stays current,
+and device states older than 2~s are treated as missing. Each active anomaly is
+validated and republished to Mission Manager at 1~Hz, and operator verdicts
+return on a separate channel.
 
 \inlinelabel{Temporal Resampler.}
 Because the human rules vote over fixed time windows, each tower's irregular,
