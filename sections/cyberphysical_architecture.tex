@@ -1,38 +1,82 @@
 \section{Cyberphysical Architecture}
-\label{sec:subsystem-overview}
+\label{sec:cyberphysical-architecture}
 % Page budget: 2 page(s) | Weight: 1.4/20
 
-PatrolKnight comprises four interconnected subsystems: IoT Tower, Anomaly
-Detection, Husky Robot, and Mission Manager. Figure~\ref{fig:subsystem-overview}
-summarizes their responsibilities and principal data flows.
-
-\begin{itemize}
-  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
-  \item \textbf{IoT Tower:} Provides stationary monitoring through RGB-D
-    sensing, skeleton detection, and camera-health monitoring. Each tower
-    processes observations locally and forwards perception results, device
-    status, and its configured location to the central services.
-  \item \textbf{Anomaly Detection:} Processes incoming perception and
-    device-state streams to identify human activity anomalies and unhealthy
-    cameras. It manages anomaly events and uses asynchronous AI confirmation to
-    review human activity alerts before updating their published status.
-  \item \textbf{Husky Robot:} Provides mobile patrol and investigation
-    capabilities. Its onboard autonomy and perception components support
-    localization, route execution, and navigation to assigned destinations,
-    while reporting robot location and operating status.
-  \item \textbf{Mission Manager:} Coordinates patrol and investigation tasks
-    through a centralized service and operator interface. It maintains device
-    and event records, displays robot and tower locations, and allows the
-    operator to review anomaly alerts and manage robot missions.
-\end{itemize}
+The cyberphysical architecture of PatrolKnight, shown in
+Figure~\ref{fig:cyberphysical_architecture}, presents the hardware and software
+components that realize the functional architecture of
+Section~\ref{sec:functional-architecture}, using the same subsystem colors. The four subsystems are distributed
+across three physical deployment domains: the IoT towers, the Husky robot, and
+the centralized operation center. The Anomaly Detection and Mission Manager
+subsystems run on the same operation-center computer but remain separate
+software components, each with its own communication interface.
 
 \begin{figure}[tbp]
   \centering
-  \includegraphics[width=\linewidth]{figures/subsystem_level_diagram.png}
-  \caption{PatrolKnight subsystems and principal data flows.}
-  \label{fig:subsystem-overview}
+  \includegraphics[width=0.78\linewidth]{figures/cyberphysical_architecture.png}
+  \caption{PatrolKnight cyberphysical architecture.}
+  \label{fig:cyberphysical_architecture}
 \end{figure}
 
-\todo{Hardware and software components and their interconnections.}
+\subsection{IoT Tower}
+
+Each IoT tower combines an RGB-D camera, an edge computer, a power supply, and a stationary
+tower structure. On the tower's local ROS~2 network, software components perform
+skeleton detection and camera-health monitoring on the camera stream. The IoT
+Zenoh bridge converts the skeletons to the map frame using the tower's
+configured pose and sends them, with the device status and camera-health flags,
+to the operation center, while a GStreamer/WebRTC pipeline streams live video
+to the operator's browser. Because perception runs locally, the towers send
+structured results instead of raw RGB-D streams over the wireless network.
+
+\subsection{Anomaly Detection}
+
+The Anomaly Detection subsystem, hosted at the operation center, receives skeleton frames and device
+states, including the towers' camera-health flags, through its Zenoh transport.
+The anomaly detector evaluates human activity against preconfigured restricted
+zones, and the camera health handler assesses each tower's
+camera. Human activity anomalies are passed to asynchronous AI confirmation,
+and the anomaly event management component merges, tracks, and publishes
+anomaly events and their updates to the Mission Manager. Operator resolution
+feedback is received from the Mission Manager to update event handling.
+
+\subsection{Husky Robot}
+
+The Husky robot consists of a Clearpath Husky A200
+mobile base with its battery, an onboard computer, and environmental sensors:
+a Velodyne VLP-16 LiDAR and a Fixposition GNSS/IMU unit. Using these
+measurements, its navigation stack localizes the robot on the preconfigured
+map, plans motion, and sends commands to the robot controller, which drives the
+base. As on the towers, onboard skeleton detection extracts human skeletons
+from the robot's camera. The robot Zenoh bridge receives navigation goals from
+the Mission Manager, reports the robot pose, navigation progress, and device
+status, and sends skeleton frames directly to Anomaly Detection, while a
+GStreamer/WebRTC pipeline streams video from the robot's web camera tower.
+
+\subsection{Mission Manager}
+
+The Mission Manager consists of a React and TypeScript
+frontend, a FastAPI backend, persistent data storage, and a Zenoh
+transport interface. The frontend, opened in the operator's browser, provides
+mission configuration, map visualization, device monitoring, anomaly
+assessment, and live video, and communicates with the backend through a REST
+API and a WebSocket. In the backend, the mission state machine coordinates
+patrol execution, interruption, investigation, and resumption; the device and
+event manager maintains device records and anomaly events; and the WebRTC
+signaling component sets up the live video streams. Missions, maps, and
+anomaly history are kept in persistent storage, and the Zenoh interface
+exchanges navigation commands, device telemetry, anomaly updates, and
+resolution feedback with the other subsystems.
+
+\subsection{Communication Architecture}
+
+ROS~2 connects the software
+components within each device, while Zenoh connects the devices over the
+wireless network. Every Zenoh bridge and the Anomaly Detection service connect
+as clients to a Zenoh router at the operation center. Live video is carried
+separately over WebRTC, directly from each device to the browser, with
+signaling coordinated by the Mission Manager. Separating structured messages
+from video streams lets the system combine distributed perception, centralized
+anomaly detection and mission coordination, and local autonomous navigation.
 
 \FloatBarrier

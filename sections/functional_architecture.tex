@@ -1,4 +1,74 @@
 \section{Functional Architecture}
+\label{sec:functional-architecture}
 % Page budget: 2 page(s) | Weight: 1.4/20
-\todo{Functions the system performs and the flow between them.}
 
+The functional architecture of PatrolKnight, illustrated in
+Figure~\ref{fig:functional_architecture}, follows an input--process--output
+structure. The system transforms environmental observations, operator
+decisions, a preconfigured Lanelet2 map, and electrical energy into anomaly
+alerts, live visual feedback, mission and device status, and physical patrol
+and investigation. Each functional block is color-coded by the subsystem it is
+allocated to: IoT Tower (orange), Anomaly Detection (purple), Husky Robot
+(green), and Mission Manager (blue). The functions form three chains, described
+in the following subsections, supported by a set of common functions.
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/functional_architecture.png}
+  \caption{PatrolKnight functional architecture.}
+  \label{fig:functional_architecture}
+\end{figure}
+
+\subsection{Environmental Monitoring and Anomaly Detection}
+
+The first chain turns environmental observations into anomaly events. The IoT towers and the Husky
+robot sense the environment and extract human skeletons from their
+observations. The IoT towers also monitor camera health, so that the system can
+identify a camera whose observations can no longer be trusted. Perception
+results and device locations are passed to the Anomaly Detection subsystem,
+which interprets human activity and camera-health information to identify
+anomalies.
+
+Preconfigured restricted zones provide the spatial context for human activity
+analysis. Detected human activity anomalies are reviewed asynchronously by an
+AI model, so that confirmation never delays the initial alert. Anomaly events
+and their subsequent status updates are tracked and reported to the Mission
+Manager, which presents them to the operator as anomaly alerts and live visual
+feedback.
+
+\subsection{Mission Execution and Navigation}
+
+The second chain carries the operator's patrol plan to physical motion. The operator defines and modifies
+patrol missions, including waypoint sequences and dwell times. The Mission
+Manager maintains the mission lifecycle and dispatches navigation goals
+according to the current mission state.
+
+The Husky robot estimates its pose from environmental measurements and the
+preconfigured map. Based on its estimated pose, the map information, and the
+assigned goal, the robot plans feasible motion and executes it autonomously.
+Execution feedback and navigation progress are reported back to the Mission
+Manager, which monitors mission and device status. This closed loop supports
+mission interruption, route modification, and continued patrol.
+
+\subsection{Human-Supervised Investigation}
+
+The third chain connects the first two through the operator. Anomaly events and visual feedback are presented for
+assessment, and the operator's investigation decision lets the Mission Manager
+interrupt an ongoing patrol and coordinate an investigation. The investigation
+reuses the mission execution functions: an investigation request to the
+mission lifecycle dispatches a new navigation goal toward the anomaly.
+
+The operator resolves anomaly events using the available visual and contextual
+information. Resolution feedback returns to the anomaly event tracking
+function to update event handling, and a resume request returns the robot to
+its interrupted patrol.
+
+\subsection{Supporting Functions}
+
+The supporting functions exchange information, maintain system
+records, and supply and distribute power to all principal functional blocks.
+Together with the three chains above, they enable continuous environmental
+monitoring, autonomous patrol, and event-driven, human-supervised investigation
+within one integrated system.
+
+\FloatBarrier
