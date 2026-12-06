@@ -1,4 +1,95 @@
 \section{System-Level Requirements}
 % Page budget: 3 page(s) | Weight: 1.4/20
-\todo{Functional and non-functional requirements.}
 
+To translate the operational use case and user needs into verifiable engineering targets, PatrolKnight's system-level requirements are partitioned into \textbf{Mandatory} requirements—which define the minimum viable capabilities required for successful field validation—and \textbf{Desirable} requirements—which represent stretch goals that enhance operational value. Mandatory requirements are further categorized into \emph{Performance}, \emph{Functional}, and \emph{Non-Functional} specifications. Each requirement is assigned a unique identifier to support end-to-end traceability through subsystem design, integration, and final validation testing.
+
+\subsection{Mandatory Performance Requirements}
+Table~\ref{tab:mandatory_perf} summarizes the quantitative performance thresholds the integrated system must achieve during outdoor campus operations.
+
+\begin{table}[htbp]
+\centering
+\caption{Mandatory System-Level Performance Requirements}
+\label{tab:mandatory_perf}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\linewidth}{@{} l >{\raggedright\arraybackslash}p{2.6cm} X l @{}}
+\toprule
+\textbf{ID} & \textbf{Category} & \textbf{Requirement Description} & \textbf{Target Metric} \\
+\midrule
+M.P.1 & Patrol Mobility & The Husky A200 robot shall maintain a steady autonomous cruising speed along designated walkways under nominal outdoor conditions. & $\ge 0.8\text{ m/s}$ \\ % Verify with SDR
+M.P.2 & Localization Accuracy & The robot shall localize itself within the global campus map with bounded lateral and longitudinal error during continuous patrol. & $\le 0.3\text{ m}$ RMSE \\ % Verify with SDR
+M.P.3 & Path Tracking & The robot shall remain within designated navigable lanelet boundaries while executing patrol and rerouted trajectories. & $\le 0.25\text{ m}$ cross-track error \\ % Verify with SDR
+M.P.4 & Obstacle Avoidance & The robot shall detect and safely stop or replan around static and dynamic obstacles (e.g., pedestrians) within its path. & $\ge 1.0\text{ m}$ safety clearance \\ % Verify with SDR
+M.P.5 & Anomaly Detection & Stationary IoT sensing towers shall accurately classify target anomalous behaviors (lying down, loitering, trespassing) within their field of view. & $\ge 85\%$ precision \& recall \\ % Verify with SDR
+M.P.6 & Anomaly Localization & Detected anomalies shall be projected into global map coordinates with sufficient accuracy to guide robot investigation. & $\le 1.0\text{ m}$ position error \\ % Verify with SDR
+M.P.7 & Alert Latency & The end-to-end latency from anomaly confirmation at an IoT tower to alert display on the Mission Manager interface shall remain bounded. & $\le 3.0\text{ s}$ \\ % Verify with SDR
+M.P.8 & Dynamic Rerouting & Upon operator confirmation of an investigation target, the robot shall generate and initiate a collision-free rerouted path. & $\le 5.0\text{ s}$ planning time \\ % Verify with SDR
+M.P.9 & Live Video Stream & The onboard camera shall stream live video to the operator's web browser for real-time scene verification at the incident site. & $\ge 15\text{ FPS}$, $\le 1.0\text{ s}$ latency \\ % Verify with SDR
+M.P.10 & Mission Setup Time & A non-expert security operator shall be able to review recommended waypoints, customize a route, and launch a patrol mission. & $\le 2\text{ min}$ \\ % Verify with SDR
+M.P.11 & Endurance & The mobile robot shall sustain continuous autonomous patrol and investigation cycles on a single battery charge. & $\ge 60\text{ min}$ \\ % Verify with SDR
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Mandatory Functional Requirements}
+Functional requirements define the core behaviors the system must execute across all six stages of the operational workflow. They are organized by functional domain in Table~\ref{tab:mandatory_func}.
+
+\begin{table}[htbp]
+\centering
+\caption{Mandatory System-Level Functional Requirements}
+\label{tab:mandatory_func}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\linewidth}{@{} l >{\raggedright\arraybackslash}p{3.0cm} X @{}}
+\toprule
+\textbf{ID} & \textbf{Functional Domain} & \textbf{Requirement Description} \\
+\midrule
+M.F.1 & Heatmap \& Waypoint Recommendation & The Mission Manager shall display an anomaly risk heatmap over the campus map and generate recommended high-priority patrol waypoints. \\
+M.F.2 & Mission Customization & The interface shall allow the operator to add, edit, reorder, or remove waypoints, visually distinguishing AI-recommended waypoints from user-defined ones. \\
+M.F.3 & Mission Persistence & The system shall support saving, loading, and publishing patrol missions to the robot autonomy stack via a web interface. \\
+M.F.4 & Lanelet-Constrained Routing & The robot shall compute a closed-loop, collision-free patrol trajectory constrained strictly within pre-mapped navigable walkways (lanelets). \\
+M.F.5 & Real-Time Telemetry & The robot shall continuously publish its pose, planned trajectory, operational state, and system health status to the Mission Manager dashboard. \\
+M.F.6 & Continuous IoT Monitoring & Stationary IoT sensing towers shall continuously process RGB-D vision and human skeleton pose data across designated courtyard zones. \\
+M.F.7 & Multi-Class Anomaly Classification & The Anomaly Detection subsystem shall distinguish between normal pedestrian activity and three anomalous states: \emph{lying down}, \emph{loitering}, and \emph{trespassing}. \\
+M.F.8 & Structured Alerting & Upon detecting an anomaly, the system shall transmit a structured alert containing the anomaly class, timestamp, and global coordinates to the operator UI. \\
+M.F.9 & Operator-in-the-Loop Confirmation & The Mission Manager shall prompt the operator to review incoming anomaly alerts and explicitly confirm or select an investigation target before dispatching the robot. \\
+M.F.10 & Dynamic Rerouting & Upon receiving an investigation command, the robot shall dynamically plan and execute a path from its current pose to the nearest navigable lanelet point adjacent to the anomaly. \\
+M.F.11 & On-Site Live Verification & Upon arriving at the investigation point, the robot shall provide a live video feed to the operator's browser for remote visual inspection. \\
+M.F.12 & Patrol Resumption & Once the operator clears the investigation state, the robot shall automatically plan a return path and resume its original patrol route. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Mandatory Non-Functional Requirements}
+Non-functional requirements govern safety, usability, reliability, and architectural quality attributes essential for real-world deployment in public pedestrian spaces.
+
+\begin{itemize}
+    \item \textbf{M.NF.1 — Physical Safety and Emergency Stop:} The Husky A200 shall incorporate both a hardware emergency stop (E-stop) switch and a wireless remote E-stop that immediately halts all actuator motion. Autonomous motion shall never exceed safe pedestrian-area speeds.
+    \item \textbf{M.NF.2 — Operator Usability:} The web-based Mission Manager shall require no command-line interaction or prior robotics expertise for routine mission planning, alert handling, and live video inspection.
+    \item \textbf{M.NF.3 — Fault Detection and Graceful Degradation:} The system shall monitor critical nodes across the robot stack and IoT towers, surfacing immediate visual notifications on the operator dashboard if a sensor, network link, or autonomy node fails.
+    \item \textbf{M.NF.4 — Environmental Robustness:} Both the mobile robot and stationary IoT towers shall operate reliably under typical daytime outdoor campus conditions, including variable natural lighting, shadows, and mild wind.
+    \item \textbf{M.NF.5 — Network Resilience:} Communication between the robot, IoT towers, and Mission Manager over campus Wi-Fi or local wireless networks shall tolerate transient packet drops without crashing the autonomy stack or losing mission state.
+    \item \textbf{M.NF.6 — Modularity and Maintainability:} System software shall follow a modular ROS-based architecture with well-defined message interfaces, enabling independent development, testing, and replacement of perception, planning, and UI subsystems.
+\end{itemize}
+
+\subsection{Desirable Requirements}
+Table~\ref{tab:desirable_req} lists non-mandatory stretch requirements identified to extend PatrolKnight's operational scope beyond the core field validation demonstration.
+
+\begin{table}[htbp]
+\centering
+\caption{Desirable System-Level Requirements}
+\label{tab:desirable_req}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\linewidth}{@{} l >{\raggedright\arraybackslash}p{3.0cm} X @{}}
+\toprule
+\textbf{ID} & \textbf{Category} & \textbf{Requirement Description} \\
+\midrule
+D.1 & Multi-Tower Coverage & Seamless handoff and deduplication of anomaly alerts when a pedestrian transitions across overlapping IoT tower fields of view. \\
+D.2 & Active Camera Pointing & Automatic orientation of the robot's onboard camera (or chassis heading) toward the exact global coordinates of the detected anomaly upon arrival. \\
+D.3 & Low-Light Operation & Reliable anomaly detection and navigation performance during dusk or nighttime conditions using infrared or low-light sensing. \\
+D.4 & Historical Analytics & Automated logging of resolved incidents to dynamically update the anomaly heatmap over multi-day deployments. \\
+D.5 & Multi-Robot Scalability & Architectural support for monitoring and dispatching multiple autonomous patrol robots concurrently from a single Mission Manager instance. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Verification Strategy}
+All mandatory requirements are verified through a progressive testing hierarchy: component-level unit tests (e.g., anomaly classifier offline evaluation and planner benchmarks), integrated subsystem tests (e.g., lanelet tracking and end-to-end ROS-to-UI alert latency), and full-system Field Validation Demonstrations (FVD) conducted in the outdoor courtyard between Smith Hall and Newell-Simon Hall. Quantitative validation results mapped directly to requirement IDs \texttt{M.P.1}--\texttt{M.P.11} and \texttt{M.F.1}--\texttt{M.F.12} are presented in the System Validation section.
