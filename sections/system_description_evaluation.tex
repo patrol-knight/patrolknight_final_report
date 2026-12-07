@@ -227,16 +227,26 @@ event and is drawn on a fixed linear scale:
 \end{equation}
 with $\sigma = 4$~m and $H_\text{full} = 4$. A fresh true positive thus adds
 exactly 1 at its location, or one quarter of full color, so a verification made
-during a patrol visibly reddens that spot. Because no real patrol data existed,
-the map starts from a simulated 35-day history (Section~\ref{sec:risk}).
+during a patrol visibly reddens that spot (Figure~\ref{fig:mm-heatmap}).
+Because no real patrol data existed, the map starts from a simulated 35-day
+history (Section~\ref{sec:risk}).
 
 \begin{figure}[h]
   \centering
-  \includegraphics[width=0.7\linewidth]{figures/mission_manager_ui.png}
-  \caption{Mission Manager interface during an outdoor patrol test.}
+  \includegraphics[width=0.8\linewidth]{figures/mm_system_overview.png}
+  \caption{Mission Manager interface during a patrol, with a new anomaly
+    awaiting assignment.}
   \label{fig:mm-ui}
-  \floatnote{Orange: patrol route and waypoints; blue arrow: Husky pose; purple
-    squares: IoT towers.}
+  \floatnote{Orange: patrol route and numbered waypoints; blue arrow: Husky
+    pose; purple square: IoT tower; red marker: detected anomaly.}
+\end{figure}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.8\linewidth]{figures/mm_heatmap_update.png}
+  \caption{Anomaly heatmap before (left) and after (right) an operator confirms
+    an anomaly near the north loop as true.}
+  \label{fig:mm-heatmap}
 \end{figure}
 
 \inlinelabel{Mission and investigation control.}
@@ -246,9 +256,29 @@ robot one navigation goal at a time. When the operator assigns an anomaly, the
 investigation state machine takes control of the robot and blocks mission
 commands until it ends. The robot stops at the closest lane point from which
 the anomaly is within 4~m ahead, and a verification window then shows the live
-robot and tower cameras. The operator's verdict is sent back to Anomaly
-Detection, and the patrol rejoins at the nearest waypoint. If the robot is
-offline for 10~s, both machines return to idle.
+robot and tower cameras (Figure~\ref{fig:mm-investigate}). The operator's
+verdict is sent back to Anomaly Detection, and the patrol rejoins at the
+nearest waypoint. If the robot is offline for 10~s, both machines return to
+idle.
+
+\begin{figure}[h]
+  \centering
+  \begin{subfigure}[b]{0.49\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/mm_investigate.png}
+    \caption{Investigation: mission suspended, robot en route}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.49\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/mm_verify.png}
+    \caption{Verification window with live robot camera}
+  \end{subfigure}
+  \caption{Investigating and verifying an anomaly.}
+  \label{fig:mm-investigate}
+  \floatnote{(a) Yellow: path to the stop point near the anomaly. (b) Camera
+    tabs for the robot and the source tower; verdict buttons on the right.}
+\end{figure}
 
 \inlinelabel{Live video.}
 Video travels over WebRTC directly from each device to the browser; only the
