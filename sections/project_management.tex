@@ -222,10 +222,11 @@ the team recorded before and after mitigation.
       schedule cost. \\
     R11 & Outdoor lighting degrades skeleton detection & Tech. &
       5/3\,$\to$\,3/2 & \emph{Partly occurred.} Outdoor testing and camera
-      tuning; failure with dark clothing on bright ground at FVD.
+      tuning; in strong light, dark clothing could still be missed.
       Open. \\
-    R13 & Unstable outdoor Wi-Fi & Tech. & 4/4\,$\to$\,2/3 & Deployed an
-      additional access point and ran outdoor connectivity tests. Closed. \\
+    R13 & Unstable outdoor Wi-Fi & Tech. & 4/4\,$\to$\,2/3 & Added a second
+      access point, tuned the Husky's Wi-Fi settings, and ran outdoor
+      connectivity tests. Closed for FVD; Husky tail latency unresolved. \\
     R14 & Edge computing bottleneck & Tech. & 5/3\,$\to$\,2/2 &
       \emph{Occurred.} Onboard skeleton detection dropped; perception kept on
       the towers. Closed for FVD; capability lost. \\
@@ -243,8 +244,8 @@ since FVD ran on the Husky, but it was not free: the Husky had to be built up
 from the base, including sensor mounting, power, onboard computer, and the
 Autoware stack, which left the team behind its CDR schedule entering the fall.
 The team absorbed the delay with summer assignments on software that did not
-need the robot, and most of the fall hardware budget went into this build-out
-(Section~\ref{sec:budget}). Standardized planning interfaces (R2) kept the
+need the robot, and much of the fall hardware budget went into this build-out,
+with most of the rest going into the IoT towers (Section~\ref{sec:budget}). Standardized planning interfaces (R2) kept the
 platform change from spreading to the other subsystems.
 
 \inlinelabel{Data risks.} Without access to Knightscope's logs (R3) and with
@@ -257,15 +258,29 @@ therefore not been validated against real patrol history.
 \inlinelabel{Integration risk.} Dummy topics and synthetic skeletons (R6) let
 Anomaly Detection and Mission Manager be developed and tested before live tower
 data was available (Section~\ref{sec:anomaly-mat}). The cost was that the
-subsystems first ran together as a whole only in the PR11 dress rehearsal.
+subsystems first ran together as a whole only in the PR11 dress rehearsal, and
+that integration was demonstrated at FVD but not measured: Anomaly Detection's
+evidence still comes from synthetic input, and its end-to-end latency with the
+live bridge and Mission Manager has not been tested.
 
 \inlinelabel{Fall deployment risks.} Two of the three risks added for outdoor
 deployment occurred at least in part. The edge computing bottleneck (R14)
 occurred: the Husky's Jetson Orin NX could not run skeleton detection alongside
 its autonomy stack, so robot-based skeleton reporting was dropped and
-perception stayed on the towers' edge computers. An additional access point
-kept the outdoor network stable enough for FVD and FVD Encore (R13). Outdoor lighting (R11) was reduced
-but not eliminated; a person in dark clothing lying against a bright
-background was still missed (Section~\ref{sec:strengths-weaknesses}). Both
-remain open for future work.
+perception stayed on the towers' edge computers. The robot skeleton path
+shown in the functional and cyberphysical architectures
+(Sections~\ref{sec:functional-architecture}
+and~\ref{sec:cyberphysical-architecture}) was therefore designed but not
+deployed. This closed the risk for FVD, but the onboard perception capability
+was lost. Outdoor lighting (R11)
+was reduced but not eliminated: when strong light still leaked into the scene,
+the camera could not tell a person's dark clothing apart from the lighting, so
+a person lying against a bright background could be missed
+(Section~\ref{sec:strengths-weaknesses}); this risk remains open. The Wi-Fi
+risk (R13) did not occur during FVD or FVD Encore, and no device lost its Zenoh
+connection. Tuning the Husky's Wi-Fi settings cut its 95th-percentile RTT from
+206 to 63~ms; the second access point mainly shortened roaming interruptions,
+since Router~A alone covered the patrol route. The Husky's 99th-percentile RTT
+still stayed near 400~ms, for a cause that remains unresolved
+(Section~\ref{sec:zenoh-mat}).
 

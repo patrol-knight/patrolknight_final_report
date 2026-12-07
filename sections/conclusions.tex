@@ -2,8 +2,6 @@
 
 \subsection{Lessons Learned}
 % Page budget: 1 page(s) | Weight: 1.0/20
-\textcolor{red}{[todo]: need to check}
-
 \inlinelabel{Diagnose the failure before choosing the fix.}
 The depth-sampling problem looked like noise but was caused by background depth
 leaking in at the person's silhouette. Replaying the same frames offline with
@@ -28,10 +26,12 @@ instead of during integration.
 
 \inlinelabel{Mocks speed up development but do not replace integration.}
 Dummy topics and synthetic skeletons let subsystems be developed before their
-inputs existed. However, they tested only the behavior the team expected, and
-the full system first ran as a whole at the PR11 dress rehearsal. Earlier,
-even partial, end-to-end runs on live data would have exposed integration
-problems sooner.
+inputs existed. However, they tested only the behavior the team expected:
+the full system first ran as a whole at the PR11 dress rehearsal, and Anomaly
+Detection's behavior with the live bridge and Mission Manager was demonstrated
+at FVD but never measured (Section~\ref{sec:anomaly-mat}). Earlier, even
+partial, end-to-end runs on live data would have exposed integration problems
+sooner and left time to measure them.
 
 \inlinelabel{Compute is a system-level budget.}
 Each subsystem fit within its computer on its own, but onboard skeleton
@@ -41,39 +41,49 @@ design time rather than discovered during integration.
 
 \inlinelabel{Depending on external hardware is a schedule risk.}
 The largest schedule impact came from platforms the team did not control: the
-K7 and the golf-cart LSV. Moving to a platform the team owned removed that
+K7 and the golf-cart LSV. Moving to a platform the team controlled, the borrowed Husky, removed that
 dependency but required building the robot up from its base. A team-controlled
 fallback platform should be in place from the start, not adopted after the
 primary platform falls through.
 
 \inlinelabel{Field conditions must be tested in the field.}
-Lighting, Wi-Fi coverage, and battery runtime all behaved differently outdoors
-than in the lab, and each became a risk or a weakness. Outdoor testing should
+Lighting and Wi-Fi latency both behaved differently outdoors than in the lab,
+and each became a risk or a weakness. Outdoor testing should
 begin as soon as a subsystem first works, not when the system is integrated.
 
 \subsection{Future Work}
 % Page budget: 1 page(s) | Weight: 1.0/20
-\textcolor{red}{[todo]: need to check}
-
 \inlinelabel{Measure detection accuracy on real data.}
 FVD showed that each anomaly type is detected within its time limit in staged
 scenarios, but precision and recall on live tower input have not been
-measured. Recording and labeling outdoor sessions with natural pedestrian
+measured against requirement M.P.5 (at least 85\% precision and recall). Recording and labeling outdoor sessions with natural pedestrian
 traffic would allow the detectors, the AI review, and the confidence boost to
 be evaluated and calibrated, along with the camera-health thresholds, which
 still use uncalibrated initial values.
 
 \inlinelabel{Improve perception robustness.}
 Exposure control, local contrast enhancement, or an additional sensing
-modality such as thermal imaging could address missed detections of people in
-dark clothing against bright backgrounds. Maintaining person identity across
-towers would allow tracking through gaps in coverage and would fix the
-tracker-ID reuse that can produce false loitering confirmations.
+modality such as thermal imaging could help the camera tell dark clothing
+apart from strong light and bright backgrounds. Maintaining person identity
+across towers (D.1) would allow tracking through gaps in coverage. Within a
+tower, stronger re-identification, or giving the AI review pose evidence for
+loitering rather than positions only, would address the tracker-ID reuse that
+can produce false loitering confirmations.
 
 \inlinelabel{Restore onboard perception on the robot.}
-Dedicated perception hardware on the Husky would let the robot confirm an
+The onboard skeleton path in the architecture was designed but not deployed
+(Section~\ref{sec:risk}). Dedicated perception hardware on the Husky would
+let the robot confirm an
 anomaly with its own sensors on arrival instead of relying only on the tower
 and the operator's video review.
+
+\inlinelabel{Resolve the robot's network tail latency.}
+The Husky's link still stalls for several hundred milliseconds, with a
+99th-percentile RTT near 400~ms, at strong signal as well as weak, and the
+cause is unknown (Section~\ref{sec:zenoh-mat}). Packet captures on the robot
+during patrol, and tests with other Wi-Fi adapters and power-saving settings,
+could show whether the adapter, its driver, or the access point is
+responsible.
 
 \inlinelabel{Expand anomaly coverage.}
 A learned detector could cover behaviors that are hard to express as rules,
