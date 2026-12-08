@@ -2,15 +2,15 @@
 \label{sec:functional-architecture}
 % Page budget: 2 page(s) | Weight: 1.4/20
 
-The functional architecture of PatrolKnight, illustrated in
-Figure~\ref{fig:functional_architecture}, follows an input--process--output
-structure. The system transforms environmental observations, operator
-decisions, a preconfigured Lanelet2 map, and electrical energy into anomaly
-alerts, live visual feedback, mission and device status, and physical patrol
-and investigation. Each functional block is color-coded by the subsystem it is
+The functional architecture of PatrolKnight
+(Figure~\ref{fig:functional_architecture}) follows an input--process--output
+structure. It transforms environmental observations, operator decisions, a
+preconfigured Lanelet2 map, and electrical energy into anomaly alerts, live
+visual feedback, mission and device status, and physical patrol and
+investigation. Each functional block is color-coded by the subsystem it is
 allocated to: IoT Tower (orange), Anomaly Detection (purple), Husky Robot
-(green), and Mission Manager (blue). The functions form three chains, described
-in the following subsections, supported by a set of common functions.
+(green), and Mission Manager (blue). The functions form three chains,
+supported by a set of common functions.
 
 \begin{figure}[h]
   \centering
@@ -21,72 +21,67 @@ in the following subsections, supported by a set of common functions.
 
 \subsection{Environmental Monitoring and Anomaly Detection}
 
-The first chain turns environmental observations into anomaly events. The IoT towers and the Husky
-robot sense the environment and extract human skeletons from their
-observations. The IoT towers also monitor camera health, so that the system can
-identify a camera whose observations cannot be trusted anymore. The
-perceptual results and device locations are passed to the Anomaly Detection subsystem,
-which interprets human activity and camera-health information to identify
-anomalies. Preconfigured restricted zones provide the spatial context for human activity
-analysis. Detected anomalies in human activity are reviewed asynchronously by an
-AI model, so confirmation never delays the initial alert. Anomaly events
-and their subsequent status updates are tracked and reported to the Mission
-Manager, who presents them to the operator as anomaly alerts and live visual
-feedback.
+The first chain turns environmental observations into anomaly events. The IoT
+towers and the Husky robot extract human skeletons from their observations, and
+the towers also monitor camera health so that a camera whose observations can
+no longer be trusted is identified. Anomaly Detection interprets these results,
+the device locations, and preconfigured restricted zones to identify
+anomalies; an AI model reviews them asynchronously, so confirmation never
+delays the initial alert. Each anomaly event is tracked for as long as it
+lasts: Anomaly Detection keeps refreshing it, and the Mission Manager removes
+it once the refreshes stop (Figure~\ref{fig:anomaly_lifecycle}(a)).
+
+\begin{figure}[tb]
+  \centering
+  \begin{subfigure}[b]{0.40\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/anomaly_lifetime.png}
+    \caption{Refresh and expiry}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.51\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/anomaly_resolution.png}
+    \caption{Resolution feedback}
+  \end{subfigure}
+  \caption{Anomaly event lifecycle.}
+  \label{fig:anomaly_lifecycle}
+\end{figure}
 
 \subsection{Mission Execution and Navigation}
 
-The mission execution and navigation functions translate the
-operator's patrol objectives into autonomous robot motion.
-The operator defines and modifies patrol missions, including
-waypoint sequences and associated dwell times. The Mission
-Manager maintains the mission lifecycle and dispatches navigation
-goals according to the current mission state and operator commands.
-This separates high-level mission coordination from onboard
-robot autonomy. The Husky robot estimates its pose using environmental
-measurements and the preconfigured map. Based on its estimated
-pose, map information, and assigned navigation goal, the robot
-plans feasible motion and executes it autonomously. Robot pose,
-navigation progress, and execution status are reported to the
-Mission Manager, establishing a closed-loop process that supports
-waypoint transitions, dwell periods, mission interruption,
-dynamic route modification, and patrol resumption.
+The mission execution and navigation functions translate the operator's patrol
+objectives into autonomous robot motion. The operator defines and modifies
+patrol missions as waypoint sequences with dwell times. The Mission Manager
+maintains the mission lifecycle and dispatches navigation goals, which
+separates high-level mission coordination from onboard robot autonomy. The
+Husky robot estimates its pose from environmental measurements and the
+preconfigured map, then plans and executes motion toward the assigned goal.
+Its pose and navigation status return to the Mission Manager, closing the loop
+that supports waypoint transitions, dwell periods, mission interruption, route
+modification, and patrol resumption.
 
 \subsection{Human-Supervised Investigation}
 
-The human-supervised investigation functions connect environmental
-monitoring with autonomous navigation through operator
-decision-making. Anomaly events, associated locations, and live
-visual feedback are presented to the operator for assessment.
-When further investigation is required, the operator can request
-the Mission Manager to interrupt an ongoing patrol and coordinate
-an investigation.The investigation reuses the existing mission execution and
-navigation functions. An investigation request is processed
-through the mission lifecycle management function, which suspends
-the current patrol and dispatches a new navigation goal toward
-the anomaly location. Navigation feedback allows the operator
-to monitor investigation progress.The operator resolves anomaly events using the available visual
-and contextual information. Resolution feedback is communicated
-to the anomaly event tracking function to update subsequent
-event handling. Following the investigation, the Mission Manager
-can resume the interrupted patrol. This arrangement retains
-operator decision-making authority while leveraging autonomous
-robot navigation.
+The human-supervised investigation functions connect environmental monitoring
+with autonomous navigation through operator decisions. Anomaly events, their
+locations, and live visual feedback are presented to the operator. To
+investigate, the operator asks the Mission Manager to suspend the patrol and
+send the robot toward the anomaly, reusing the mission execution and
+navigation functions. The operator's verdict is fed back to anomaly event
+tracking, which then stops reporting that event
+(Figure~\ref{fig:anomaly_lifecycle}(b)), and the interrupted patrol can resume.
+The operator thus retains decision authority while the robot navigates
+autonomously.
 
 \subsection{Supporting Functions}
 
-Three cross-cutting functions support the principal functional
-processes: information exchange, system record management,
-and electrical power distribution. Information exchange enables
-the transfer of perception results, navigation objectives,
-anomaly events, device states, and visual feedback among the
-four subsystems. System record management maintains mission
-definitions, device information, and anomaly records to support
-consistent mission coordination and operator monitoring.
-Electrical power distribution supports the sensing, computing,
-communication, and actuation functions of the physical system. Together, these supporting functions enable continuous
-environmental monitoring, autonomous patrol execution, and
-event-driven, human-supervised investigation within an
-integrated system.
+Three cross-cutting functions support these chains. Information exchange
+transfers perception results, navigation goals, anomaly events, device states,
+and visual feedback among the four subsystems. System record management
+maintains mission definitions, device information, and anomaly records for
+consistent mission coordination and operator monitoring. Electrical power
+distribution supplies the sensing, computing, communication, and actuation
+functions of the physical system.
 
 \FloatBarrier

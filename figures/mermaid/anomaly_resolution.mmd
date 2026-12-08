@@ -1,0 +1,9 @@
+%%{init: {"theme":"default","themeVariables":{"fontFamily":"Arial","fontSize":"18px"},"sequence":{"mirrorActors":false,"actorMargin":24,"width":110,"height":40,"boxMargin":6,"noteMargin":6,"messageMargin":30,"diagramMarginX":4,"diagramMarginY":4,"actorFontSize":18,"actorFontFamily":"Arial","messageFontSize":18,"messageFontFamily":"Arial","noteFontSize":18,"noteFontFamily":"Arial"}}}%%
+sequenceDiagram
+    participant A as Anomaly Detection
+    participant M as Mission Manager
+    participant O as Operator
+    A->>M: anomaly event (ID A)
+    O->>M: verdict or dismissal
+    M->>A: resolution feedback (A)
+    A--xM: A never published again
