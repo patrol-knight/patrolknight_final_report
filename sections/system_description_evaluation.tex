@@ -450,24 +450,22 @@ loss.
   \caption{Network measurements from three outdoor recordings.}
   \label{tab:network}
   \renewcommand{\arraystretch}{1.2}
-  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}Xcrrrccc@{}}
+  \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
     \toprule
-    & & \multicolumn{3}{c}{\tablehead{Husky RTT (ms)}} & \tablehead{Tower}
-      & \tablehead{Husky cmd.} & \tablehead{Husky} \\
-    \cmidrule(lr){3-5}
+    & & \multicolumn{3}{c}{\tablehead{Husky RTT (ms)}}
+      & \multicolumn{2}{c}{\tablehead{p95 RTT (ms)}} & \\
+    \cmidrule(lr){3-5}\cmidrule(lr){6-7}
     \tablehead{Recording} & \tablehead{Min} & \tablehead{p50} &
-      \tablehead{p95} & \tablehead{p99} & \tablehead{p95 (ms)} &
-      \tablehead{p95 (ms)} & \tablehead{gaps} \\
+      \tablehead{p95} & \tablehead{p99} & \tablehead{Tower} &
+      \tablehead{Cmd.} & \tablehead{Gaps} \\
     \midrule
-    Three-device baseline (Husky, two towers) & 15.0 & 4.2 & 123 & 476 &
-      47, 52 & 57 & 1 \\
-    First patrol (Husky, one tower) & 19.6 & 5.3 & 206 & 495 & 18 & 251 &
-      1 \\
-    Follow-up patrol, longer route & 8.3 & 6.3 & 63 & 404 & 21 & 15 & 0 \\
+    Three-device baseline & 15.0 & 4.2 & 123 & 476 & 47, 52 & 57 & 1 \\
+    First patrol & 19.6 & 5.3 & 206 & 495 & 18 & 251 & 1 \\
+    Follow-up patrol & 8.3 & 6.3 & 63 & 404 & 21 & 15 & 0 \\
     \bottomrule
-  \end{tabularx}
-  \floatnote{Min: recording duration in minutes. Tower and Husky cmd.: RTT
-    95th percentile. Gaps: intervals longer than three expected periods
+  \end{tabular*}
+  \floatnote{Min: recording duration in minutes. Tower: one value per tower.
+    Cmd.: Husky command RTT. Gaps: intervals longer than three expected periods
     without a Husky state message. The follow-up patrol followed the Wi-Fi setting
     changes.}
 \end{table}
@@ -582,6 +580,18 @@ processed more than ten people simultaneously without an obvious slowdown in
 its displayed perception output, demonstrating its ability to handle crowded
 scenes.
 
+\inlinelabel{Low-bandwidth, decoupled communication:} Because each device runs
+its own perception and sends only skeletons, the Mission Manager backend
+received 0.41~Mbit/s on average, while live video went directly to the browser
+at 29.4~fps from the Husky with no packet loss (Section~\ref{sec:zenoh-mat}).
+Each device's ROS~2 graph stays local behind its Zenoh bridge, so a tower's
+perception kept running when the Zenoh router was stopped.
+
+\inlinelabel{Single-operator investigation loop:} From one browser window, a
+single operator assigned an anomaly, followed the robot to it, verified it on
+live robot and tower video, and returned the robot to its patrol; each verdict
+also updated the anomaly heatmap.
+
 \todo{Additional strengths from teammates.}
 
 \inlinelabel{Weaknesses and Potential Improvements:}
@@ -596,6 +606,21 @@ Jetson Orin NX prevented onboard skeleton detection from running alongside the
 Husky's existing software. Consequently, robot-based skeleton reporting was
 omitted from the final deployment. More powerful or dedicated perception
 hardware could enable this capability.
+
+\inlinelabel{Robot link latency tail:} The Husky's link stalled for
+500--580~ms at points along the whole route. Adjusting its Wi-Fi settings
+lowered the 95th-percentile RTT from 206 to 63~ms, but the 99th percentile
+stayed near 400~ms and the cause is still unknown. Driver-level Wi-Fi logging
+on the robot could locate the source of these stalls.
+
+\inlinelabel{Single central host:} The Mission Manager host also runs the Zenoh
+router and the NTP server, so its failure stops coordination of the whole
+system. A second router and a backup time source would remove this single
+point of failure.
+
+\inlinelabel{Unvalidated heatmap:} The heatmap weights and its 35-day starting
+history were set by hand without real patrol data, so whether the heatmap
+improves waypoint placement has not been evaluated.
 
 \todo{Additional weaknesses and improvements from teammates.}
 

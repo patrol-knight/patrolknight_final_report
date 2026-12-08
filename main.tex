@@ -44,10 +44,10 @@
 % Side-by-side panels (a), (b) inside one figure, same caption font.
 \usepackage{subcaption}
 \captionsetup[sub]{font=tenbf}
-% Tables: cells Times New Roman 10 pt; wrap header cells in \tablehead{}.
+% Tables: cells Times New Roman 10 pt; header cells in \tablehead{} (bold).
 \usepackage{etoolbox}
 \AtBeginEnvironment{table}{\fontsize{10}{12}\selectfont}
-\newcommand{\tablehead}[1]{{\sffamily\fontsize{12}{14.5}\selectfont #1}}
+\newcommand{\tablehead}[1]{{\bfseries #1}}
 % Short note under a figure or table for conditions that do not fit the
 % one-line caption (Times New Roman 10 pt, regular).
 \newcommand{\floatnote}[1]{\par\vspace{2pt}{\rmfamily\fontsize{10}{12}\selectfont
