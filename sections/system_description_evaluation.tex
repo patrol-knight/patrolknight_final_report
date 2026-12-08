@@ -178,10 +178,80 @@ episode. Errors, timeouts, and insufficient evidence never count as a deny.
 
 \FloatBarrier
 
+
 \subsubsection{Robot Subsystem (Husky A200)}
 \label{sec:robot-desc}
 
-\todo{Husky Robot subsystem description.}
+The Husky A200 serves as the mobile platform for autonomous patrol
+and anomaly investigation. It integrates onboard sensing, localization,
+planning, control, obstacle detection, and live video streaming to
+execute navigation tasks assigned by the Mission Manager.
+
+\inlinelabel{Hardware Configuration.}
+The robot is equipped with an NVIDIA Jetson Orin NX running Ubuntu
+22.04 and ROS~2 Humble, a Velodyne VLP-16 LiDAR, a FIXPOSITION
+GNSS/IMU, and onboard cameras. Wheel odometry is provided by
+the Husky vehicle interface. Custom 3D-printed mounts and aluminum
+extrusion profiles secure the sensors and electronic components.
+Figure~\ref{fig:husky-component} illustrates the hardware
+configuration, including power distribution and data connections.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\linewidth]
+    {figures/husky power diagram.png}
+  \caption{Husky hardware component diagram.}
+  \label{fig:husky-component}
+\end{figure}
+
+\inlinelabel{Mapping Pipeline.}
+As shown in Fig.~\ref{fig:husky-mapping}, LiDAR, IMU, and GNSS data
+were recorded and processed using LIO-SAM to generate a 3D point
+cloud map. Dynamic objects were removed using CloudCompare, and
+GNSS reference points were used to align the map with the global
+coordinate system. A Lanelet2 map was then constructed on top of
+the point cloud map to define drivable routes and their connectivity.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\linewidth]
+    {figures/mapping pipeline.png}
+  \caption{Point cloud and Lanelet2 mapping pipeline.}
+  \label{fig:husky-mapping}
+\end{figure}
+
+\inlinelabel{Autonomous Navigation.}
+Autoware 1.9.0 was adapted to accommodate the Husky's skid-steer
+driving model and available sensors (Fig.~\ref{fig:husky-autoware}).
+The localization pipeline uses LiDAR-based map matching and an
+Extended Kalman Filter (EKF) to estimate the robot's pose and
+velocity. The planning module generates routes and trajectories
+using the Lanelet2 map, current pose, and assigned goal. Traffic-related
+planning and the original perception modules were disabled.
+A pure pursuit controller with velocity feedback tracks the planned
+trajectory, while a custom vehicle interface converts control outputs
+into linear and angular velocity commands.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\linewidth]
+    {figures/autoware stack.png}
+  \caption{Modified Autoware architecture for the Husky A200.
+    Green, yellow, and red boxes indicate implemented, modified,
+    and removed modules, respectively.}
+  \label{fig:husky-autoware}
+\end{figure}
+
+\inlinelabel{LiDAR-Based Obstacle Detection.}
+Ground segmentation classifies LiDAR points based on the angles
+between vectors connecting points from different laser rings.
+Non-ground points within a frontal field of view of $\pm45^\circ$
+and a distance of 2~m are counted. When the count exceeds 40,
+a zero-velocity command is issued to stop the robot. The module
+operates at 2~Hz to limit computational overhead.
+
+\FloatBarrier
+
 
 \subsubsection{Mission Manager Subsystem}
 \label{sec:mission-desc}
