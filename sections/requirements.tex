@@ -13,7 +13,7 @@ Table~\ref{tab:mandatory_perf} summarizes the quantitative performance threshold
 \renewcommand{\arraystretch}{1.2}
 \begin{tabularx}{\linewidth}{@{} l >{\raggedright\arraybackslash}p{2.6cm} X l @{}}
 \toprule
-\textbf{ID} & \textbf{Category} & \textbf{Requirement Description} & \textbf{Target Metric} \\
+\tablehead{ID} & \tablehead{Category} & \tablehead{Requirement Description} & \tablehead{Target Metric} \\
 \midrule
 M.P.1 & Patrol Mobility & The Husky A200 robot shall maintain a steady autonomous cruising speed along designated walkways under nominal outdoor conditions. & $\ge 0.8\text{ m/s}$ \\ % Verify with SDR
 M.P.2 & Localization Accuracy & The robot shall localize itself within the global campus map with bounded lateral and longitudinal error during continuous patrol. & $\le 0.3\text{ m}$ RMSE \\ % Verify with SDR
@@ -40,7 +40,7 @@ Functional requirements define the core behaviors the system must execute across
 \renewcommand{\arraystretch}{1.2}
 \begin{tabularx}{\linewidth}{@{} l >{\raggedright\arraybackslash}p{3.0cm} X @{}}
 \toprule
-\textbf{ID} & \textbf{Functional Domain} & \textbf{Requirement Description} \\
+\tablehead{ID} & \tablehead{Functional Domain} & \tablehead{Requirement Description} \\
 \midrule
 M.F.1 & Heatmap \& Waypoint Recommendation & The Mission Manager shall display an anomaly risk heatmap over the campus map and generate recommended high-priority patrol waypoints. \\
 M.F.2 & Mission Customization & The interface shall allow the operator to add, edit, reorder, or remove waypoints, visually distinguishing AI-recommended waypoints from user-defined ones. \\
@@ -80,7 +80,7 @@ Table~\ref{tab:desirable_req} lists non-mandatory stretch requirements identifie
 \renewcommand{\arraystretch}{1.2}
 \begin{tabularx}{\linewidth}{@{} l >{\raggedright\arraybackslash}p{3.0cm} X @{}}
 \toprule
-\textbf{ID} & \textbf{Category} & \textbf{Requirement Description} \\
+\tablehead{ID} & \tablehead{Category} & \tablehead{Requirement Description} \\
 \midrule
 D.1 & Multi-Tower Coverage & Seamless handoff and deduplication of anomaly alerts when a pedestrian transitions across overlapping IoT tower fields of view. \\
 D.2 & Active Camera Pointing & Automatic orientation of the robot's onboard camera (or chassis heading) toward the exact global coordinates of the detected anomaly upon arrival. \\

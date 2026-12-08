@@ -449,22 +449,26 @@ loss.
   \centering
   \caption{Network measurements from three outdoor recordings.}
   \label{tab:network}
-  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}Xccccc@{}}
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}Xcrrrccc@{}}
     \toprule
-    \tablehead{Recording} & \tablehead{Duration} & \tablehead{Husky RTT}
-      & \tablehead{Tower RTT} & \tablehead{Husky cmd.} &
-      \tablehead{Husky} \\
-     & \tablehead{(min)} & \tablehead{p50/p95/p99 (ms)} &
-      \tablehead{p95 (ms)} & \tablehead{RTT p95 (ms)} & \tablehead{gaps} \\
+    & & \multicolumn{3}{c}{\tablehead{Husky RTT (ms)}} & \tablehead{Tower}
+      & \tablehead{Husky cmd.} & \tablehead{Husky} \\
+    \cmidrule(lr){3-5}
+    \tablehead{Recording} & \tablehead{Min} & \tablehead{p50} &
+      \tablehead{p95} & \tablehead{p99} & \tablehead{p95 (ms)} &
+      \tablehead{p95 (ms)} & \tablehead{gaps} \\
     \midrule
-    Three-device baseline (Husky, two towers) & 15.0 & 4.2 / 123 / 476 &
+    Three-device baseline (Husky, two towers) & 15.0 & 4.2 & 123 & 476 &
       47, 52 & 57 & 1 \\
-    First patrol (Husky, one tower) & 19.6 & 5.3 / 206 / 495 & 18 & 251 & 1 \\
-    Follow-up patrol, longer route & 8.3 & 6.3 / 63 / 404 & 21 & 15 & 0 \\
+    First patrol (Husky, one tower) & 19.6 & 5.3 & 206 & 495 & 18 & 251 &
+      1 \\
+    Follow-up patrol, longer route & 8.3 & 6.3 & 63 & 404 & 21 & 15 & 0 \\
     \bottomrule
   \end{tabularx}
-  \floatnote{Gaps: intervals longer than three expected periods without a
-    Husky state message. The follow-up patrol followed the Wi-Fi setting
+  \floatnote{Min: recording duration in minutes. Tower and Husky cmd.: RTT
+    95th percentile. Gaps: intervals longer than three expected periods
+    without a Husky state message. The follow-up patrol followed the Wi-Fi setting
     changes.}
 \end{table}
 
