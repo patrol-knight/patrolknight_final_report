@@ -8,7 +8,7 @@ structure. It transforms environmental observations, operator decisions, a
 preconfigured Lanelet2 map, and electrical energy into anomaly alerts, live
 visual feedback, mission and device status, and physical patrol and
 investigation. Each functional block is color-coded by the subsystem it is
-allocated to: IoT Tower (orange), Anomaly Detection (purple), Husky Robot
+assigned to: IoT Tower (orange), Anomaly Detection (purple), Husky Robot
 (green), and Mission Manager (blue). The functions form three chains,
 supported by a set of common functions.
 
@@ -21,17 +21,35 @@ supported by a set of common functions.
 
 \subsection{Environmental Monitoring and Anomaly Detection}
 
-The first chain turns environmental observations into anomaly events. The IoT
-towers and the Husky robot extract human skeletons from their observations, and
-the towers also monitor camera health so that a camera whose observations can
-no longer be trusted is identified. Anomaly Detection interprets these results,
-the device locations, and preconfigured restricted zones to identify
-anomalies; an AI model reviews them asynchronously, so confirmation never
-delays the initial alert. Each anomaly event is tracked for as long as it
-lasts: Anomaly Detection keeps refreshing it, and the Mission Manager removes
-it once the refreshes stop (Figure~\ref{fig:anomaly_lifecycle}(a)).
+The first functional chain transforms environmental observations into 
+actionable anomaly events. The IoT towers and the Husky robot extract 
+human skeletons from their camera observations, while the towers also 
+monitor camera health to identify degraded or unreliable visual inputs. 
+Anomaly Detection interprets these perception results in conjunction 
+with device locations and preconfigured restricted zones to identify 
+potential anomalies. An AI model further evaluates the detected 
+anomalies asynchronously, allowing initial alerts to be issued without 
+waiting for AI confirmation. Each anomaly event is continuously tracked throughout its lifecycle. 
+Anomaly Detection periodically refreshes active events as long as the 
+corresponding anomalous conditions persist. The Mission Manager 
+maintains the status of these events and removes them from the active 
+anomaly list once refresh updates are no longer received, as illustrated 
+in Figure~\ref{fig:anomaly_lifecycle}(a).
 
-\begin{figure}[tb]
+\subsection{Mission Execution and Navigation}
+
+The mission execution and navigation functions translate the operator's patrol
+objectives into autonomous robot motion. The operator defines and modifies
+patrol missions as waypoint sequences with dwell times. The Mission Manager
+maintains the mission lifecycle and dispatches navigation goals, which
+separates high-level mission coordination from onboard robot autonomy. The
+Husky robot estimates its pose from environmental measurements and the
+preconfigured map, then plans and executes motion toward the assigned goal.
+Its pose and navigation status return to the Mission Manager, closing the loop
+that supports waypoint transitions, dwell periods, mission interruption, route
+modification, and patrol resumption.
+
+\begin{figure}[h]
   \centering
   \begin{subfigure}[b]{0.40\linewidth}
     \centering
@@ -48,19 +66,6 @@ it once the refreshes stop (Figure~\ref{fig:anomaly_lifecycle}(a)).
   \label{fig:anomaly_lifecycle}
 \end{figure}
 
-\subsection{Mission Execution and Navigation}
-
-The mission execution and navigation functions translate the operator's patrol
-objectives into autonomous robot motion. The operator defines and modifies
-patrol missions as waypoint sequences with dwell times. The Mission Manager
-maintains the mission lifecycle and dispatches navigation goals, which
-separates high-level mission coordination from onboard robot autonomy. The
-Husky robot estimates its pose from environmental measurements and the
-preconfigured map, then plans and executes motion toward the assigned goal.
-Its pose and navigation status return to the Mission Manager, closing the loop
-that supports waypoint transitions, dwell periods, mission interruption, route
-modification, and patrol resumption.
-
 \subsection{Human-Supervised Investigation}
 
 The human-supervised investigation functions connect environmental monitoring
@@ -76,12 +81,15 @@ autonomously.
 
 \subsection{Supporting Functions}
 
-Three cross-cutting functions support these chains. Information exchange
-transfers perception results, navigation goals, anomaly events, device states,
-and visual feedback among the four subsystems. System record management
-maintains mission definitions, device information, and anomaly records for
-consistent mission coordination and operator monitoring. Electrical power
-distribution supplies the sensing, computing, communication, and actuation
-functions of the physical system.
+Three cross-cutting functions support the execution of these functional 
+chains. Information Exchange facilitates the transfer of perception 
+results, navigation goals, anomaly events, device states, and visual 
+feedback among the four subsystems, enabling coordinated system 
+operation. System Record Management maintains mission definitions, 
+device information, and anomaly records to support consistent mission 
+execution, system monitoring, and historical event retrieval. Electrical 
+Power Distribution delivers power to the sensing, computing, 
+communication, and actuation components, supporting the continuous 
+operation of the physical system.
 
 \FloatBarrier
