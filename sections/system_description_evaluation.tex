@@ -190,9 +190,9 @@ The Mission Manager is the operator's console and the coordination point of the
 system. As Figure~\ref{fig:mm-arch} shows, the browser sends commands to a
 FastAPI backend over REST and receives live state and video signaling over one
 WebSocket, while only the backend talks to the devices and Anomaly Detection,
-through a Zenoh router hosted on the same machine. Each device's Zenoh bridge
+through a Zenoh~\cite{zenoh} router hosted on the same machine. Each device's Zenoh bridge
 exposes only the state and commands other subsystems need, keeping the
-device's ROS~2 graph local. The host also serves NTP so that all devices share
+device's ROS~2~\cite{macenski2022ros2} graph local. The host also serves NTP so that all devices share
 one clock.
 
 \begin{figure}[h]
@@ -203,7 +203,7 @@ one clock.
 \end{figure}
 
 \inlinelabel{Mission planning.}
-Missions are drawn on the site's Lanelet2 map, the same map on which the Husky
+Missions are drawn on the site's Lanelet2~\cite{poggenhans2018lanelet2} map, the same map on which the Husky
 navigates (Figure~\ref{fig:mm-ui}). Waypoints snap onto lanes, routes follow the
 lanelet graph, and a mission can loop and hold the robot at each waypoint for a
 dwell time.
@@ -281,7 +281,7 @@ idle.
 \end{figure}
 
 \inlinelabel{Live video.}
-Video travels over WebRTC directly from each device to the browser; only the
+Video travels over WebRTC~\cite{w3c2021webrtc} directly from each device to the browser; only the
 signaling passes through Zenoh and the backend, which keeps the high-bandwidth
 stream off the central computer. A GStreamer pipeline on each device encodes
 H.264 at up to 30~fps and drops stale frames before the encoder to keep latency
